@@ -30,7 +30,7 @@ sing_box_minimum_supported_version() {
 }
 
 sing_box_recommended_stable_version() {
-    printf '%s\n' '1.14.4'
+    printf '%s\n' '1.14.6'
 }
 
 sing_box_recommended_min_version() {
@@ -88,11 +88,11 @@ caddy_version_has_stream_regression() {
     [[ $(version_normalize "$1") == 2.11.6 ]]
 }
 
-# Reviewed 2026-10-31: these releases retain the affected uTLS fallback.
+# Reviewed 2026-12-01: 1.14.6 also reproduces both isolated EOF probes.
 # Versions outside this list are unreviewed, NOT implicitly fixed.
 sing_box_version_has_reported_reality_fallback_risk() {
     case $(version_normalize "$1") in
-        1.14.2 | 1.14.3 | 1.14.4 | 1.15.0-alpha.10 | 1.15.0-alpha.12 | 1.15.0-alpha.13) return 0 ;;
+        1.14.2 | 1.14.3 | 1.14.4 | 1.14.6 | 1.15.0-alpha.10 | 1.15.0-alpha.12 | 1.15.0-alpha.13) return 0 ;;
         *) return 1 ;;
     esac
 }

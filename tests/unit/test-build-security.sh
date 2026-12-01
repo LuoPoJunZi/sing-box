@@ -25,12 +25,12 @@ assert_warning() {
 }
 
 # Standard Caddy/go version -m formats, CRLF and paths containing spaces.
-safe=$'go\tgo1.26.11\ndep\tgolang.org/x/net\tv0.62.0\th1:test'
+safe=$'go\tgo1.26.11\ndep\tgoogle.golang.org/grpc\tv1.83.2\th1:test\ndep\tgithub.com/go-jose/go-jose/v4\tv4.1.6\th1:test\ndep\tgolang.org/x/net\tv0.62.0\th1:test'
 output=$(runtime_doctor_go_build_report Caddy "$safe") || fail 'fixed build rejected'
 [[ $output != *WARN:* && $output == *'修复基线'* && $output == *'GO-2026-6859'* ]] || fail 'fixed build output incorrect'
 output=$(runtime_doctor_go_build_report Caddy "${safe/v0.62.0/v0.60.0}") || fail 'HTTP/2-fixed x/net v0.60.0 rejected'
 [[ $output != *WARN:* && $output == *'x/net/html: v0.60.0 低于 v0.62.0'* ]] || fail 'x/net/html scope note missing'
-output=$(runtime_doctor_go_build_report core $'/tmp/path with spaces/core: go1.27.4\r\n\tdep\tgolang.org/x/net\tv0.62.0\th1:test\r\n') || fail 'Go embedded metadata/CRLF failed'
+output=$(runtime_doctor_go_build_report core $'/tmp/path with spaces/core: go1.27.4\r\n\tdep\tgolang.org/x/net\tv0.62.0\th1:test\r\n\tdep\tgoogle.golang.org/grpc\tv1.83.2\r\n\tdep\tgithub.com/go-jose/go-jose/v4\tv4.1.6\r\n') || fail 'Go embedded metadata/CRLF failed'
 for version in go1.26.11 go1.27.4 go1.28.0; do
     runtime_doctor_go_build_report fixture "${safe/go1.26.11/$version}" > /dev/null || fail "fixed branch rejected: $version"
 done
@@ -65,6 +65,34 @@ assert_warning "$safe"$'\t\n=>\tgolang.org/x/net\tv0.59.0\th1:test' '低于'
 assert_warning "$safe"$'\n=>\t../local-net\t(devel)' '未核实'
 assert_warning "$safe"$'\n=>\texample.com/fork/net\tv0.99.0' '未核实'
 runtime_doctor_go_build_report fixture "$safe"$'\n=>\tgolang.org/x/net\tv0.61.0\th1:test' > /dev/null || fail 'reviewed replacement rejected'
+
+# Dependencies have their own advisory scopes; upgraded Go/x/net is insufficient.
+assert_warning "${safe/v1.83.2/v1.83.1}" 'gRPC: v1.83.1，低于'
+assert_warning "${safe/v4.1.6/v4.1.5}" 'go-jose/v4: v4.1.5，低于'
+assert_warning "${safe/v1.83.2/v1.84.0-rc1}" 'gRPC: 未核实'
+assert_warning "$safe"$'\ndep\tgoogle.golang.org/grpc\tv1.83.2' 'gRPC: 未核实'
+assert_warning "$safe"$'\ndep\tgithub.com/go-jose/go-jose/v3\tv3.0.5' 'go-jose/v3: v3.0.5'
+for module in google.golang.org/grpc github.com/go-jose/go-jose/v4; do
+    key=grpc
+    label=gRPC
+    version=v1.83.2
+    if [[ $module == */v4 ]]; then
+        key=jose_v4
+        label=go-jose/v4
+        version=v4.1.6
+    fi
+    for replacement in "../local $version" "example.com/fork $version" "$module v0.0.1"; do
+        read -r replacement_path replacement_version <<< "$replacement"
+        metadata=$(printf '%s\ndep\t%s\t%s\n=>\t%s\t%s\n' "$safe" "$module" "$version" "$replacement_path" "$replacement_version")
+        parsed=$(runtime_doctor_parse_go_build <<< "$metadata")
+        [[ $parsed == *"$key"$'\tunknown'* ]] || fail "duplicate/replaced dependency trusted: $module"
+        assert_warning "$metadata" "$label: 未核实"
+    done
+    parsed=$(printf 'dep\t%s\t%s\n=>\t%s\tv0.0.1\n' "$module" "$version" "$module" | runtime_doctor_parse_go_build)
+    [[ $parsed == *"$key"$'\tv0.0.1'* ]] || fail "effective replacement ignored: $module"
+    parsed=$(printf 'dep\t%s\t%s\n=>\t../local\t(devel)\n' "$module" "$version" | runtime_doctor_parse_go_build)
+    [[ $parsed == *"$key"$'\tunknown-replacement'* ]] || fail "local replacement ignored: $module"
+done
 
 # Read-only native probes. Go/toolchain commands must never be invoked.
 native_status=0

@@ -1,50 +1,72 @@
 #!/bin/bash
 
 # Read local Go metadata only. No downloads, probing, configuration writes or
-# service changes. Module replacements must not hide an older/forked x/net.
+# service changes. Module replacements must not hide older/forked dependencies.
 runtime_doctor_parse_go_build() {
     awk '
+        BEGIN {
+            paths["x_net"]="golang.org/x/net"
+            paths["grpc"]="google.golang.org/grpc"
+            paths["jose_v3"]="github.com/go-jose/go-jose/v3"
+            paths["jose_v4"]="github.com/go-jose/go-jose/v4"
+            for (key in paths) keys[paths[key]]=key
+        }
         function remember_go(value) {
             if (go_version != "" && go_version != value) go_version="unknown"
             else go_version=value
         }
         { sub(/\r$/, "") }
-        $1 == "=>" && pending_net {
-            net_version=($2 == "golang.org/x/net" ? $3 : "unknown-replacement")
-            pending_net=0
+        $1 == "=>" && pending != "" {
+            versions[pending]=($2 == paths[pending] ? $3 : "unknown-replacement")
+            pending=""
             next
         }
-        { pending_net=0 }
+        { pending="" }
         $1 == "go" { remember_go($2) }
         $1 == "Environment:" {
             for (i=2; i<=NF; i++) if ($i ~ /^go[0-9]/) remember_go($i)
         }
         $0 ~ /:[[:space:]]+go[0-9][^[:space:]]*$/ { remember_go($NF) }
-        $1 == "dep" && $2 == "golang.org/x/net" {
-            if (seen_net++) net_conflict=1
-            else net_version=$3
-            pending_net=1
+        $1 == "dep" && $2 in keys {
+            key=keys[$2]
+            if (seen[key]++) conflicts[key]=1
+            else versions[key]=$3
+            pending=key
         }
         END {
             print "go\t" (go_version == "" ? "unknown" : go_version)
-            print "x_net\t" (net_version == "" || net_conflict ? "unknown" : net_version)
+            for (key in paths) print key "\t" (versions[key] == "" || conflicts[key] ? "unknown" : versions[key])
         }
     '
 }
 
 runtime_doctor_go_build_report() {
     local label=$1 metadata=$2 field value go_version=unknown net_version=unknown
+    local grpc_version=unknown jose_v3=unknown jose_v4=unknown
     local issue=0
 
     while IFS=$'\t' read -r field value; do
         case $field in
             go) go_version=$value ;;
             x_net) net_version=$value ;;
+            grpc) grpc_version=$value ;;
+            jose_v3) jose_v3=$value ;;
+            jose_v4) jose_v4=$value ;;
         esac
     done < <(runtime_doctor_parse_go_build <<< "$metadata")
 
     runtime_doctor_go_ca_report "$label" "$go_version" || issue=1
     runtime_doctor_go_http1_report "$label" "$go_version" || issue=1
+    runtime_doctor_module_report "$label" gRPC "$grpc_version" 1.83.2 \
+        'HTTP/2 帧处理及路径授权/xDS 公告；需核对是否编入并使用相应传输/授权路径' || issue=1
+    runtime_doctor_module_report "$label" go-jose/v4 "$jose_v4" 4.1.6 \
+        'JWE/JWK 公告；需核对是否解析不可信令牌或 RSA JWK' || issue=1
+    if [[ $jose_v3 != unknown ]]; then
+        runtime_doctor_warn "$label go-jose/v3: $jose_v3；此维护分支无已复核的 JWK 修复版本，需核对实际调用并跟踪迁移"
+        issue=1
+    else
+        runtime_doctor_info "$label go-jose/v3: 未核实；该输出未列出不等于已确认未编入，不根据 v4 版本推断 v3 安全"
+    fi
 
     # Scope: GO-2026-6603 / GO-2026-6617 only, not a vulnerability scanner.
     if [[ $go_version =~ ^go[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -79,6 +101,24 @@ runtime_doctor_go_build_report() {
         runtime_doctor_info "这不是可利用性结论；不会自动重编译、替换二进制、停用协议或重启服务."
     fi
     return "$issue"
+}
+
+# This compares reviewed advisory baselines, not configuration reachability.
+# Native output may omit modules entirely; absence is never a security pass.
+runtime_doctor_module_report() {
+    local label=$1 module=$2 version=$3 minimum=$4 scope=$5
+
+    if [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        if version_is_at_least "$version" "$minimum"; then
+            runtime_doctor_ok "$label $module: $version，达到已复核依赖补丁基线 v$minimum（非完整安全验收）"
+            return 0
+        fi
+        runtime_doctor_warn "$label $module: $version，低于已复核依赖补丁基线 v$minimum；$scope"
+    else
+        runtime_doctor_warn "$label $module: 未核实 ($version)，缺失/预发布/本地或分叉替换不等于安全；$scope"
+    fi
+    runtime_doctor_info "应在隔离开发环境核对官方二进制副本及公告适用条件；不会自动重编译、替换或重启服务."
+    return 1
 }
 
 # Separate from HTTP/2 and eMudhra: GO-2026-6859 (CVE-2026-97054) affects HTTP/1
@@ -145,7 +185,7 @@ runtime_doctor_build_security() {
     if binary=$(command -v cloudflared) && [[ -x $binary ]]; then
         runtime_doctor_go_build_binary cloudflared "$binary" cloudflared || issue=1
     fi
-    runtime_doctor_info "编译依赖检查覆盖 GO-2026-6603/GO-2026-6617、GO-2026-6859 和 eMudhra 事件；可在隔离开发机用 go version -m <二进制副本> 补查，不需要在服务器安装 Go，doctor 也不自动调用 Go."
+    runtime_doctor_info "编译依赖检查覆盖 HTTP/2、GO-2026-6859、eMudhra 及 gRPC/JOSE 公告基线；缺失信息保持未核实。可在隔离开发机用 go version -m <二进制副本> 补查，不需要在服务器安装 Go，doctor 也不自动调用 Go."
     runtime_doctor_info "系统 CA/自定义 CA/内置证书库状态未核实：请按发行版公告更新并单独验证实际 TLS 路径。浏览器或 curl 测试通过不代表其他应用安全；doctor 不联网探测或修改信任库."
     return "$issue"
 }

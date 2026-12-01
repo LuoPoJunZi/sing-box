@@ -119,6 +119,17 @@ for component in caddy core cloudflared; do
     if ! runtime_doctor_go_build_binary "$component" "$binary" "$component"; then
         echo "[upstream-runtime] WARN $component build security is affected/unverified; compatibility is not security acceptance"
     fi
+    # Development/CI only. Read verified PE/ELF files; never invoke Go or install
+    # this reader into the server-side doctor path.
+    metadata_binary=$binary
+    if [[ ${OSTYPE:-} == msys* ]]; then metadata_binary=$(cygpath -w "$binary"); fi
+    if node tests/fixtures/go-build-info.mjs "$metadata_binary" > "$tmp_dir/build-info"; then
+        if ! runtime_doctor_go_build_report "$component (embedded)" "$(cat "$tmp_dir/build-info")"; then
+            echo "[upstream-runtime] WARN $component embedded dependencies need review; functionality is not security acceptance"
+        fi
+    else
+        echo "[upstream-runtime] WARN $component embedded metadata unverified"
+    fi
 done
 
 # Generate the actual production Reality shape; only loopback addresses/ports
@@ -141,6 +152,22 @@ done
     is_config_name=runtime-test
     node_build_config || exit 1
 ) > "$tmp_dir/reality.json"
+
+(
+    set +u
+    . src/core/env/defaults.sh
+    . src/core/node/protocol.sh
+    . src/core/node/build.sh
+    . tests/fixtures/node-context.sh
+    get() { :; }
+    for protocol in VLESS-WS VMess-WS; do
+        fixture_node_context "$protocol" || exit 1
+        node_prepare_protocol "$protocol" || exit 1
+        is_listen=127.0.0.1
+        path=/runtime
+        node_build_config > "$tmp_dir/$protocol.json" || exit 1
+    done
+)
 
 # Validate the real script's main/import/disguise and WS/H2/gRPC Caddyfiles.
 # Candidate validation uses the Node fixture's private HOME/data directories.

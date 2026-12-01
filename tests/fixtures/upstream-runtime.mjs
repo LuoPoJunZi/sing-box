@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { Duplex } from 'node:stream';
 import tls from 'node:tls';
 import { setTimeout as delay } from 'node:timers/promises';
+import { protocolRuntime } from './protocol-runtime.mjs';
 
 const dir = process.env.UPSTREAM_TEST_DIR;
 assert.ok(dir && process.env.CADDY_BIN && process.env.SING_BOX_CORE_BIN, 'Use the opt-in shell entry point');
@@ -243,6 +244,7 @@ try {
             console.log(`[upstream-runtime] XFAIL Reality ${name}: response forwarded, no EOF in 3s (#4610, NOT FIXED)`);
         } else console.log(`[upstream-runtime] PASS Reality ${name}: fallback EOF propagated`);
     }
+    await protocolRuntime({ dir, own, listen, unusedPort, run, start, ready });
     await streams;
     assert.equal(caddy.exitCode, null, caddy.log);
     console.log('[upstream-runtime] PASS Caddy: HTTP/1.1 POST, HTTP/2 POST and WebSocket survived a 65s idle gap');

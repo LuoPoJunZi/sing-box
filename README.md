@@ -106,7 +106,7 @@ sb status   # 查看运行状态
 - Hysteria2 按官方格式使用 `insecure=1 + pinSHA256`；TUIC 通用链接使用 `insecure=1 + pcs`。这两类链接不会允许缺少固定指纹的单独 `insecure`。
 - v2rayN 的 sing-box 出站暂不会把 URI 的 `pcs` 映射为 sing-box 公钥指纹，因此 `sb info <配置名>` 会继续输出 `certificate_public_key_sha256` 安全配置片段。
 - 客户端建议至少使用 v2rayN `7.24.9` 和 Xray-core [`26.10.21`](https://github.com/XTLS/Xray-core/releases/tag/v26.10.21)；后者是 eMudhra 证书事件紧急安全更新，已撤下的 `26.10.10` / `26.10.17` 不应继续使用。最新正式版为 [`26.11.9`](https://github.com/XTLS/Xray-core/releases/tag/v26.11.9)，请核对客户端实际使用的内核，不能只看 GUI 版本。Reality 分享继续使用 `fp=chrome`，由客户端选择对应指纹；Xray 的 XDRIVE 不属于本项目 sing-box 服务端功能。
-- 截至 2026-11-24，v2rayN [`7.25.6`](https://github.com/2dust/v2rayN/releases/tag/7.25.6) 仍是支持并锁定 sing-box 1.14 配置范围的稳定版；[`8.0.1`](https://github.com/2dust/v2rayN/releases/tag/8.0.1) 尚属预发布版，其 sing-box 出站仍未自动映射 URI 的 `pcs`/`pinSHA256`。切换内核前仍需按上方提示手动配置证书固定；若在客户端启用订阅域名预解析，请确认 TLS 节点的 `sni` 仍保持原域名。本次不改变现有分享链接字段。
+- 截至 2026-12-01，v2rayN [`7.25.6`](https://github.com/2dust/v2rayN/releases/tag/7.25.6) 仍是支持并锁定 sing-box 1.14 配置范围的稳定版；[`8.0.2`](https://github.com/2dust/v2rayN/releases/tag/8.0.2) 尚属预发布版，不将新版本号视为 URI 证书固定映射已经验证。切换内核前仍需按上方提示手动配置证书固定；若在客户端启用订阅域名预解析，请确认 TLS 节点的 `sni` 仍保持原域名。本次不改变现有分享链接字段。
 - 如果证书指纹无法计算，脚本会拒绝生成该节点的 URL、二维码和订阅条目，不会退回到不验证证书。
 - 脚本更新后，客户端中已经导入的旧节点不会自动刷新；请重新运行 `sb url <配置名>` 或重新生成订阅后导入。
 
@@ -122,11 +122,12 @@ sb status   # 查看运行状态
 - 此前的 [Docker bridge/QUIC 崩溃](https://github.com/cloudflare/cloudflared/issues/1737)和 [`auto` 不回退 HTTP/2](https://github.com/cloudflare/cloudflared/issues/1736)报告仍需单独验收；保留重启次数和日志诊断，不自动降级、切换协议或重启现有隧道。
 - Caddy 稳定基线更新为 [`2.11.9`](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)，覆盖 [`2.11.8` 的 Host/路径处理和代理头安全修复](https://github.com/caddyserver/caddy/releases/tag/v2.11.8)，并修复其 PHP 目录索引回归。脚本默认生成反向代理，不使用 PHP、文件服务或 mTLS；自定义路径、请求体限制和冲突的 mTLS 策略需重新验证。更新先用候选二进制校验现有配置，失败即停止；保留 `2.11.6` 长连接回归禁用规则。升级应先隔离验证，再安排维护窗口。
 - `sb doctor` 对 [Linux IPv4 TCP 漏洞 CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432) 只读报告运行内核、对应已安装包和发行版公告，补丁状态保持“未核实”。发行版回补、Livepatch 和容器宿主机需另行核查，不能仅凭 `uname -r`、已安装新内核或没有待重启标记认定已修复。[仅禁用 MPTCP 不能完整缓解](https://access.redhat.com/security/vulnerabilities/RHSB-2026-016)；诊断不更新或重启内核、不修改 sysctl、防火墙和服务，实际修补需另行安排维护窗口。
-- `sb doctor` 会区分 sing-box 最低兼容版 `1.13.19` 和推荐稳定版 `1.14.4`，并按文件列出旧 DNS server、FakeIP、DNS 规则、缓存字段、远程规则集 HTTP 客户端和内联 ACME 等兼容风险。
+- `sb doctor` 会区分 sing-box 最低兼容版 `1.13.19` 和推荐稳定版 `1.14.6`，并按文件列出旧 DNS server、FakeIP、DNS 规则、缓存字段、远程规则集 HTTP 客户端和内联 ACME 等兼容风险。
 - 普通主配置 `dns.servers[].address` 可由 `sb update core` 安全迁移；特殊 DNS server、节点目录中的旧 DNS 格式或 1.14 冲突规则会在更新前被阻止并要求手动处理。
-- sing-box [`1.14.4`](https://github.com/SagerNet/sing-box/releases/tag/v1.14.4) 是当前推荐稳定兼容基线，不等同于通过安全验收；默认更新只跟随正式版并先做兼容预检，不自动跟随 `1.15` alpha。计划在 1.16 移除的弃用字段会继续提前提示。
-- Reality 存在 [上游 #4610](https://github.com/SagerNet/sing-box/issues/4610) 报告：`1.14.2`—`1.14.4`、`1.15.0-alpha.10`、`alpha.12` 和 `alpha.13` 仍保留有问题的 uTLS 回退实现；10 月 30 日上游报告在 `1.14.4` 再次复现。doctor 会提示已复核风险；其他版本明确显示“尚未复核”，不把未列出的版本当作已修复。本项目只增加诊断和隔离复现，更换 SNI、Short ID 或缩短握手超时不能当作根治，也不会进行公网探测或修改节点。
-- `sb doctor` 独立检查本地二进制的 Go/x/net 编译信息，针对 [GO-2026-6603](https://pkg.go.dev/vuln/GO-2026-6603) 和 [GO-2026-6617](https://pkg.go.dev/vuln/GO-2026-6617) 提示 HTTP/2 风险（基线为 Go `1.26.9`/`1.27.2+` 与 `x/net v0.60.0`），并单独提示 [GO-2026-6859 / CVE-2026-97054](https://pkg.go.dev/vuln/GO-2026-6859) 的 HTTP/1 `MaxBytesReader` 补丁基线（Go `1.26.11`/`1.27.4+`）及 `x/net v0.62.0` 的 `x/net/html` 修复范围。达到组件版本或通过 65 秒长连接测试不代表依赖安全。官方 Caddy `2.11.9` Windows 构建报告 Go `1.27.3` / `x/net v0.60.0`（已达 HTTP/2 与下述证书补丁线，早于 Go `1.27.4`）；sing-box `1.14.4` Windows 构建报告 Go `1.26.10` 且 `version` 未给出完整依赖。可利用性需结合实际协议与配置核查，不自动重编译、停用协议或重启业务。
+- sing-box [`1.14.6`](https://github.com/SagerNet/sing-box/releases/tag/v1.14.6) 是当前推荐稳定兼容基线，覆盖近期多路复用、WebSocket、DNS 与 Hysteria2 修复，不等同于通过安全验收；默认更新只跟随正式版并先做兼容预检，不自动跟随 `1.15` alpha。计划在 1.16 移除的弃用字段会继续提前提示。
+- Reality 存在 [上游 #4610](https://github.com/SagerNet/sing-box/issues/4610) 报告：已复核的 `1.14.2`—`1.14.4`、`1.14.6`、`1.15.0-alpha.10`、`alpha.12` 和 `alpha.13` 保留有问题的 uTLS 回退实现；官方 `1.14.6` 在本地明文/错误 SNI 回环测试中仍为 `XFAIL/NOT FIXED`。此次客户端握手兼容修复不能当作服务端 EOF 已修复。其他版本明确显示“尚未复核”，不把未列出的版本当作已修复。更换 SNI、Short ID 或缩短握手超时不能当作根治，doctor 不进行公网探测或修改节点。
+- `sb doctor` 独立检查本地二进制的 Go/x/net 编译信息，针对 [GO-2026-6603](https://pkg.go.dev/vuln/GO-2026-6603) 和 [GO-2026-6617](https://pkg.go.dev/vuln/GO-2026-6617) 提示 HTTP/2 风险（基线为 Go `1.26.9`/`1.27.2+` 与 `x/net v0.60.0`），并单独提示 [GO-2026-6859 / CVE-2026-97054](https://pkg.go.dev/vuln/GO-2026-6859) 的 HTTP/1 `MaxBytesReader` 补丁基线（Go `1.26.11`/`1.27.4+`）及 `x/net v0.62.0` 的 `x/net/html` 修复范围。另行检查 gRPC `v1.83.2+`、go-jose/v4 `v4.1.6+` 公告基线；go-jose/v3 无已复核的 JWK 修复版。缺失、预发布、冲突及本地/分叉替换均不作为安全通过。对应公告分别涉及 HTTP/2 帧处理、条件性的路径授权/xDS 和不可信 JWE/JWK 解析；模块存在不等于节点可被利用，需按实际调用核查。[gRPC 公告](https://github.com/grpc/grpc-go/security/advisories/GHSA-vp52-pcj8-j9qc)、[JOSE 公告](https://github.com/go-jose/go-jose/security/advisories/GHSA-mgcc-cww5-fp2q)。
+- 经摘要校验的官方 Windows 二进制副本中，sing-box `1.14.6` 实际为 Go `1.26.11`、x/net `v0.58.0`、gRPC `v1.79.1`、go-jose/v4 `v4.1.3`，仍有依赖低于已复核补丁基线；cloudflared `2026.11.2` 为 Go `1.27.4`、x/net `v0.62.0`、gRPC `v1.83.2`、go-jose/v4 `v4.1.6`。Caddy `2.11.9` 仍为 Go `1.27.3` / x/net `v0.60.0`，需继续核查较新公告。其他平台及自定义构建需查实际元数据；组件版本、原生输出缺失或兼容测试通过均不代表安全根治，不自动重编译、停用协议或重启业务。
 - Caddy 使用只读 `build-info`，sing-box 使用 `version`。缺失信息、自定义替换或预发布工具链均显示“未核实”；可在隔离开发机用 `go version -m <二进制副本>` 补查完整依赖，不要求服务器安装 Go。doctor 不自动调用 Go，避免工具链下载、遥测或缓存写入；此检查不是完整漏洞扫描。
 - doctor 另行检查 [eMudhra 事件的 Go 补丁](https://go.dev/blog/emudhra-incident)：Go `1.26.10` 或 `1.27.3+`。旧的 HTTP/2 补丁线与证书拒信任补丁线分别判断；系统 CA、自定义 CA 和应用内置证书库仍需按发行版/应用公告检查。下载摘要与元数据来自 HTTPS，同渠道 SHA-256 不能替代可信的 TLS 路径。doctor 不修改信任库、不自动联网测试；浏览器或 curl 拒绝问题证书，不代表其他程序也安全。
 - sing-box 1.15 的新字段 [`certificate_sha256`](https://sing-box.sagernet.org/configuration/shared/tls/#certificate_sha256) 固定完整 DER 证书，与固定公钥的 `certificate_public_key_sha256` 不同。1.14 配置继续使用现有 SPKI 片段，不提前写入新字段、不创造 URI 参数；待上游稳定发布和客户端映射验证后再启用。
@@ -300,6 +301,8 @@ cd sing-box
 
 ### 7.3 本地检查
 
+完整开发测试需要 Node.js 18+，以及 Bash、jq、OpenSSL、固定版本的 ShellCheck/shfmt；Node 仅供开发夹具使用，不是 VPS 运行依赖。
+
 ```bash
 bash scripts/lint.sh
 bash scripts/check-release.sh
@@ -312,7 +315,7 @@ bash tests/e2e/smoke-reality.sh
 
 `test-sing-box-release.sh` 会下载并校验当前推荐稳定核心，然后检查 DNS 迁移结果与代表节点配置；需要访问 GitHub Release。`smoke-reality.sh` 会创建并删除 Reality 测试节点，请只在测试机执行。
 
-额外的 `bash tests/integration/test-upstream-runtime.sh` 只使用临时文件和回环监听，检查脚本实际生成的 Caddy 主配置、WS/H2/gRPC 和伪装站配置，以及长连接、Reality EOF 与组件版本。Linux CI 设置 `UPSTREAM_CLOUDFLARED_ISOLATED=1`，在独立网络命名空间内用假边缘核对 cloudflared HTTP/2 SETTINGS 和 metrics 不泄露测试凭据；需要 `sudo`、`unshare`、`ip`，不建立公网隧道，也不是吞吐基准。Windows 不运行这个 Linux 子测试，不能替代 Linux CI 验收。`UPSTREAM_REALITY_REQUIRE_FIXED=1` 开启严格修复验收，当前官方 `1.14.4` 仍会失败。
+额外的 `bash tests/integration/test-upstream-runtime.sh` 只使用临时文件和回环监听，检查实际生成的 Caddy 配置与 65 秒空闲流、VMess/VLESS 的 smux/yamux/h2mux 并发复用、WS 分片与 ping/pong、TCP DNS 并发及复用，以及 Reality EOF。开发夹具会直接只读解析已校验的现代 Go PE/ELF 二进制副本，核对嵌入依赖，不执行 Go 或被检查文件；旧格式、缺失、损坏或歧义保持未核实，此读取器不接入服务器 doctor。DNS 测试允许有界重试并打印请求数，不作零重试或吞吐结论。Linux CI 设置 `UPSTREAM_CLOUDFLARED_ISOLATED=1`，在独立网络命名空间内用假边缘核对 HTTP/2 SETTINGS 和 metrics 不泄露测试凭据；需要 `sudo`、`unshare`、`ip`，不建立公网隧道。Windows 不运行这个 Linux 子测试，不能替代 Linux CI 验收。`UPSTREAM_REALITY_REQUIRE_FIXED=1` 开启严格修复验收，官方 `1.14.6` 仍会失败。
 完整 VPS 回归清单见 [docs/VPS_REGRESSION.md](./docs/VPS_REGRESSION.md)。
 
 如果只想安全检查只读命令，运行：
