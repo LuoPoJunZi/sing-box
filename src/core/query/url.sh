@@ -14,7 +14,7 @@ query_show_all_nodes() {
     mapfile -t conf_files < <(list_conf_json_names '.json$')
     for v in "${conf_files[@]}"; do
         ((config_count++))
-        unset is_protocol port uuid password net is_url custom_remark is_json_str
+        unset is_protocol port uuid password net is_url custom_remark is_json_str is_config_file
         get info "$v" > /dev/null 2>&1
         info "$v"
         if [[ $is_url ]]; then ((url_count++)); fi

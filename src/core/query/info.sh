@@ -43,6 +43,7 @@ query_info() {
     is_value_style=$blue
     is_insecure=
     is_type=
+    is_tcp_http=
     is_tls_pin_profile=
     is_tls_pin_server_name=
     is_url_error=

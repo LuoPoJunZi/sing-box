@@ -1,5 +1,19 @@
 # Release Notes
 
+## v26.12.7
+
+### 主要变化
+
+- sing-box 推荐稳定兼容基线更新至 `1.14.7`，cloudflared 推荐稳定基线更新至 `2026.12.0`（最低安全底线维持 `2026.10.4`）；Caddy 维持 `2.11.9`，客户端说明同步 v2rayN `8.0.3` 预发布状态并保持既有 URI/SPKI 策略。官方 sing-box `1.14.7` 仍复现 Reality `#4610`，保留风险提示。
+- `sb doctor` 新增 cloudflared 首次连接注册超时退出（`#1815`，影响 `2026.11.2`/`2026.12.0`）只读日志诊断，并修复 `ss -H -lnt` / `ss -H -lnu` 单协议列偏移导致的端口监听误报与非 JSON 扫描。
+- 修复 `install.sh` 通过标准输入执行（包括 `sb reinstall` 和管道安装）时因 `BASH_SOURCE` 为空导致直接退出未安装的问题。
+- 修复 `sb dry-run update` 与 `sb dry-run fix-caddyfile` 的真实下载/修改旁路，预演模式不再触发实际替换或后台重启。
+- 修复 `CFtunnel` 改域名/改 UUID、`AnyTLS` 改配/切换、多节点 `sb fix-all` 状态串联污染、`sb all`/`sb sub` 自定义 HTTPS 端口串用，以及子串冲突时 `get file` 未优先精确匹配文件名的问题；完善 UUID 锚定与单字符路径校验，并避免 `get_port` 与 HTTP/HTTPS 端口冲突。
+
+### 开发与验证
+
+- 新增 `tests/integration/test-node-change.sh`，并扩展 `test-upstream-compat.sh`、`test-upstream-install-guards.sh`、`test-doctor-scan.sh`、`test-install-cli.sh` 和 `test-dry-run-writes.sh`，覆盖上述边界修复与上游基线变化。
+
 ## v26.12.1
 
 ### 主要变化

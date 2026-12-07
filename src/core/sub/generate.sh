@@ -14,7 +14,7 @@ sub_gen_sub() {
     mapfile -t conf_files < <(list_conf_json_names '.json$')
 
     for v in "${conf_files[@]}"; do
-        unset is_protocol port uuid password net is_url custom_remark is_json_str host path
+        unset is_protocol port uuid password net is_url custom_remark is_json_str host path is_config_file
         is_dont_show_info=1
         get info "$v" > /dev/null 2>&1
         info "$v" > /dev/null 2>&1

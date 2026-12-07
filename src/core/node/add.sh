@@ -14,13 +14,13 @@ write_add() {
 
     if [[ $is_set_new_protocol ]]; then
         case $is_old_net in
-            h2 | ws | httpupgrade)
+            h2 | ws | httpupgrade | cftunnel_handled | CFtunnel)
                 old_host=$host
-                if [[ ! $is_use_tls ]]; then unset host is_no_auto_tls; fi
+                if [[ ! $is_use_tls ]]; then unset host path cf_domain is_no_auto_tls; fi
                 ;;
             reality)
                 net_type=
-                if [[ ! $(grep -i reality <<< $is_new_protocol) ]]; then is_reality=; fi
+                if [[ ! ${is_new_protocol,,} =~ reality|anytls ]]; then is_reality=; fi
                 ;;
             ss) if [[ $(is_test uuid $ss_password) ]]; then uuid=$ss_password; fi ;;
         esac

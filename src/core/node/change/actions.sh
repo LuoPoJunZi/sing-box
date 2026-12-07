@@ -52,12 +52,19 @@ write_change_key_action() {
 
 write_change_port_action() {
     is_new_port=$3
-    if [[ $host && ! $is_caddy || $is_no_auto_tls ]]; then
+    if [[ $is_config_file == CFtunnel-* || ($host && ! $is_caddy) || $is_no_auto_tls ]]; then
         err "($is_config_file) 不支持更改端口, 因为没啥意义."
+        return 1
     fi
     if [[ $is_new_port && ! $is_auto ]]; then
-        if [[ ! $(is_test port $is_new_port) ]]; then err "请输入正确的端口, 可选(1-65535)"; fi
-        if [[ $is_new_port != 443 && $(is_test port_used $is_new_port) ]]; then err "无法使用 ($is_new_port) 端口"; fi
+        if [[ ! $(is_test port $is_new_port) ]]; then
+            err "请输入正确的端口, 可选(1-65535)"
+            return 1
+        fi
+        if [[ $is_new_port != 443 && $(is_test port_used $is_new_port) ]]; then
+            err "无法使用 ($is_new_port) 端口"
+            return 1
+        fi
     fi
     if [[ $is_auto ]]; then
         get_port
@@ -83,7 +90,10 @@ write_change_port_action() {
 
 write_change_sni_action() {
     is_new_servername=$3
-    if [[ ! $is_reality ]]; then err "($is_config_file) 不支持更改 serverName."; fi
+    if [[ ! $is_reality ]]; then
+        err "($is_config_file) 不支持更改 serverName."
+        return 1
+    fi
     if [[ $is_auto ]]; then is_new_servername=$(domain_pick_for_reality); fi
     if [[ ! $is_new_servername ]]; then is_new_servername=$is_random_servername; fi
     if [[ ! $is_new_servername ]]; then ask string is_new_servername "请输入新的 serverName"; fi
@@ -93,8 +103,14 @@ write_change_sni_action() {
 
 write_change_web_action() {
     is_new_proxy_site=$3
-    if [[ ! $is_caddy && ! $host ]]; then err "($is_config_file) 不支持更改伪装网站."; fi
-    if [[ ! -f $is_caddy_conf/${host}.conf.add ]]; then err "无法配置伪装网站."; fi
+    if [[ ! $is_caddy && ! $host ]]; then
+        err "($is_config_file) 不支持更改伪装网站."
+        return 1
+    fi
+    if [[ ! -f $is_caddy_conf/${host}.conf.add ]]; then
+        err "无法配置伪装网站."
+        return 1
+    fi
     if [[ ! $is_new_proxy_site ]]; then ask string is_new_proxy_site "请输入新的伪装网站 (例如 example.com)"; fi
     proxy_site=$(sed 's#^.*//##;s#/$##' <<< $is_new_proxy_site)
     if [[ $is_dry_run ]]; then

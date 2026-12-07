@@ -147,7 +147,7 @@ for reported in 2026.8.2 2026.10.1 2026.10.3 unknown; do
     if install_cloudflared; then fail 'unsafe existing cloudflared was reused'; fi
     [[ ! -s $tmp_dir/events ]] || fail 'unsafe existing binary caused download/install'
 done
-for reported in 2026.10.4 2026.10.7 2026.11.2; do
+for reported in 2026.10.4 2026.10.7 2026.11.2 2026.12.0; do
     install_cloudflared || fail "safe existing cloudflared ($reported) was rejected"
     [[ ! -s $tmp_dir/events ]] || fail 'safe existing binary was replaced'
 done

@@ -28,7 +28,7 @@ output=$(runtime_doctor_sing_box_config_compat || true)
 # Report the reviewed upstream Reality bug only when Reality nodes exist.
 printf '%s\n' '{"inbounds":[{"type":"vless","listen_port":31001,"users":[{"uuid":"test"}],"tls":{"reality":{"enabled":true,"private_key":"test","short_id":["0123abcd"],"handshake":{"server":"example.com"}},"server_name":"example.com"}}],"outbounds":[{"tag":"public_key_test"}]}' > "$is_conf_dir/reality.json"
 runtime_doctor_port_listening() { return 0; }
-for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     if runtime_doctor_reality > "$tmp_dir/output"; then
         echo '[doctor-scan] reviewed Reality risk did not return a warning' >&2
         exit 1
@@ -61,4 +61,42 @@ is_snapshot_id=
 runtime_snapshot_ensure doctor-test > /dev/null
 output=$(runtime_doctor_snapshots)
 [[ $output == *"配置快照数量: 1 ($is_sh_dir/backups)"* ]]
+
+# Verify ss 5-column (-lnt) vs 6-column (-lntu) port listening checks and JSON-only port scan.
+. src/core/runtime/doctor/system.sh
+ss() {
+    case $2 in
+        -lnt) printf '%s\n' 'LISTEN 0 4096 [::]:31001 [::]:*' ;;
+        -lntu) printf '%s\n' 'tcp LISTEN 0 4096 [::]:31001 [::]:*' ;;
+    esac
+}
+runtime_doctor_port_listening 31001 tcp
+runtime_doctor_port_listening 31001 both
+if runtime_doctor_port_listening 31002 tcp; then
+    echo '[doctor-scan] unexpected match on non-listening port' >&2
+    exit 1
+fi
+unset -f ss
+
+mkdir -p "$is_conf_dir/subdir"
+printf '%s\n' '{"inbounds":[{"listen_port":31001}]}' > "$is_conf_dir/port.json"
+printf '%s\n' '"listen_port": 39999' > "$is_conf_dir/subdir/ignore.txt"
+printf '%s\n' '"listen_port": 38888' > "$is_conf_dir/ignore.bak"
+runtime_doctor_port_listening() { return 0; }
+output=$(runtime_doctor_listen_ports)
+[[ $output == *'31001'* && $output != *'39999'* && $output != *'38888'* ]]
+
+# Verify anchored UUID and 1-char path validation.
+. src/core/validate/input.sh
+[[ $(validate_is_test uuid '11111111-1111-1111-1111-111111111111') == '11111111-1111-1111-1111-111111111111' ]]
+if [[ -n $(validate_is_test uuid 'prefix-11111111-1111-1111-1111-111111111111-suffix') ]]; then
+    echo '[doctor-scan] unanchored uuid accepted' >&2
+    exit 1
+fi
+[[ $(validate_is_test path '/a') == '/a' ]]
+[[ $(validate_is_test path '/ws/v1') == '/ws/v1' ]]
+if [[ -n $(validate_is_test path '/bad space') || -n $(validate_is_test path '/trailing/') ]]; then
+    echo '[doctor-scan] invalid path accepted' >&2
+    exit 1
+fi
 echo "[doctor-scan] ok"

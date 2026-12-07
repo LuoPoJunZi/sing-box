@@ -27,7 +27,7 @@ in_conf() {
 
     if [[ $host ]]; then
         if [[ $is_caddy && -f $is_caddy_conf/$host.conf ]]; then
-            tmp_tlsport=$(grep -E -o "$host:[1-9][0-9]?+" $is_caddy_conf/$host.conf | sed s/.*://)
+            tmp_tlsport=$(grep -E -o "$host:[1-9][0-9]*" $is_caddy_conf/$host.conf | sed s/.*://)
         fi
         [[ $tmp_tlsport ]] && https_port=$tmp_tlsport
         add "$is_protocol-$net-tls"

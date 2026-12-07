@@ -44,10 +44,10 @@ runtime_doctor_cloudflared_version() {
     recommended=$(cloudflared_recommended_stable_version)
     if version_is_less_than "$version" "$recommended"; then
         runtime_doctor_warn "cloudflared 版本: $version，低于已复核稳定基线 $recommended"
-        runtime_doctor_info "推荐版包含 Access 矩阵参数绕过修复、OTel 内存限制、流协议版本完整读取及 Go 1.27.4 / x/net v0.62.0 更新；请在维护窗口验证后执行 sb update cloudflared，QUIC 报告仍需单独验收."
+        runtime_doctor_info "推荐版包含 supervisor 限流/错误处理及断连检测改进（基于 2026.10.x-2026.11.2 安全修复）；请在维护窗口验证后执行 sb update cloudflared，QUIC 与首次注册超时报告仍需单独验收."
         return 1
     fi
-    runtime_doctor_ok "cloudflared 版本: $version，已达到稳定基线 $recommended；版本检查不代表已知 QUIC 报告已修复"
+    runtime_doctor_ok "cloudflared 版本: $version，已达到稳定基线 $recommended；版本检查不代表已知 QUIC 或首次注册超时报告已修复"
 }
 
 runtime_doctor_cloudflared_runtime() {
@@ -79,10 +79,15 @@ runtime_doctor_cloudflared_runtime() {
             runtime_doctor_info "请先确认 UDP/QUIC 网络；需要规避时可在维护窗口显式使用 --protocol http2."
             issue=1
         fi
+        if grep -Eqi 'initial tunnel connection failed|Register tunnel error.*context deadline exceeded|context deadline exceeded.*Register tunnel error' <<< "$logs"; then
+            runtime_doctor_warn "cloudflared 隧道: $unit 最近日志包含首次连接注册超时退出特征 (#1815)"
+            runtime_doctor_info "上游 2026.11.2/2026.12.0 会将首次注册超时当作永久错误退出；受管服务依赖 systemd Restart=on-failure 拉起，请核查边缘网络波动与重启策略，不自动改写或重启服务."
+            issue=1
+        fi
     done < <(systemctl list-unit-files --type=service --no-legend --no-pager 'cftunnel-*.service' 2> /dev/null | awk '{print $1}' | sort -u)
 
     if [[ $unit_count -gt 0 && $issue -eq 0 ]]; then
-        runtime_doctor_ok "cloudflared 隧道: $unit_count 个受管服务未发现频繁重启或已知 QUIC 错误特征"
+        runtime_doctor_ok "cloudflared 隧道: $unit_count 个受管服务未发现频繁重启或已知 QUIC/注册超时错误特征"
     fi
     return "$issue"
 }

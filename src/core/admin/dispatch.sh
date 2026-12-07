@@ -103,6 +103,10 @@ admin_dispatch_command() {
             if [[ $is_caddy ]]; then
                 load caddy.sh
                 caddy_config new
+                if [[ ${is_dry_run:-} ]]; then
+                    msg "DRY-RUN: 将重启 caddy"
+                    return 0
+                fi
                 manage restart caddy &
                 _green "\nfix 完成.\n"
             else
@@ -157,6 +161,7 @@ admin_dispatch_command() {
             about
             ;;
         *)
+            unset is_change_id
             is_try_change=1
             change test "$1"
             if [[ $is_change_id ]]; then

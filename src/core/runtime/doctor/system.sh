@@ -63,7 +63,7 @@ runtime_doctor_port_listening() {
     esac
 
     if command -v ss > /dev/null 2>&1; then
-        ss -H "$listen_args" 2> /dev/null | awk '{print $5}' | grep -Eq "(^|:|\\.)${port}$"
+        ss -H "$listen_args" 2> /dev/null | awk '{print ($1 ~ /^(tcp|udp)/ ? $5 : $4)}' | grep -Eq "(^|:|\\.)${port}$"
         return
     fi
     if command -v netstat > /dev/null 2>&1; then
@@ -81,7 +81,7 @@ runtime_doctor_listen_ports() {
         return
     fi
 
-    mapfile -t ports < <(grep -Rho '"listen_port"[[:space:]]*:[[:space:]]*[0-9]\+' "$is_conf_dir" 2> /dev/null | grep -oE '[0-9]+' | sort -n | uniq)
+    mapfile -t ports < <(find "$is_conf_dir" -maxdepth 1 -type f -name '*.json' -exec grep -ho '"listen_port"[[:space:]]*:[[:space:]]*[0-9]\+' {} + 2> /dev/null | grep -oE '[0-9]+' | sort -n | uniq)
     if [[ ${#ports[@]} -eq 0 ]]; then
         runtime_doctor_warn "监听端口: 未从节点配置中发现 listen_port"
         return

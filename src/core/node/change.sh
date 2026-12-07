@@ -5,7 +5,9 @@
 write_change() {
     is_change=1
     is_dont_show_info=1
+    unset is_auto old_host cf_domain cf_token
     if [[ $2 ]]; then
+        unset is_change_id
         case ${2,,} in
             full) is_change_id=full ;;
             new) is_change_id=0 ;;
@@ -57,9 +59,17 @@ write_change() {
     fi
 
     is_old_net=$net
-    if [[ $is_tcp_http ]]; then net=http; fi
-    if [[ $host ]]; then net=$is_protocol-$net-tls; fi
-    if [[ $is_reality && $net_type =~ 'http' ]]; then net=rh2; fi
+    if [[ $is_config_file == CFtunnel-* ]]; then
+        net=CFtunnel
+        cf_domain=$host
+        unset is_no_auto_tls
+    elif [[ $is_config_file == AnyTLS-* ]]; then
+        net=anytls
+    else
+        if [[ $is_tcp_http ]]; then net=http; fi
+        if [[ $host ]]; then net=$is_protocol-$net-tls; fi
+        if [[ $is_reality && $net_type =~ 'http' ]]; then net=rh2; fi
+    fi
 
     if [[ $3 == 'auto' ]]; then is_auto=1; fi
     is_dont_show_info=
@@ -84,7 +94,13 @@ write_change() {
             if [[ ! $host ]]; then err "($is_config_file) 不支持更改域名."; fi
             if [[ ! $is_new_host ]]; then ask string is_new_host "请输入新域名"; fi
             old_host=$host
-            add $net $is_new_host
+            if [[ $net == CFtunnel ]]; then
+                cf_domain=$is_new_host
+                host=$is_new_host
+                add CFtunnel
+            else
+                add $net $is_new_host
+            fi
             ;;
         3)
             is_new_path=$3

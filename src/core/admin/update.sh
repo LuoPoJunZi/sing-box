@@ -263,6 +263,7 @@ admin_update_cloudflared() {
 }
 
 admin_update() {
+    is_new_ver=""
     case $1 in
         1 | core | "$is_core")
             is_update_name=core
@@ -299,9 +300,36 @@ admin_update() {
         fi
     fi
 
+    if [[ ${is_dry_run:-} ]]; then
+        if [[ $is_new_ver ]]; then
+            case $is_update_name in
+                core)
+                    admin_update_core_preflight "$is_new_ver" || {
+                        err "sing-box 核心更新预检未通过."
+                        return 1
+                    }
+                    ;;
+                caddy)
+                    if caddy_version_has_stream_regression "$is_new_ver"; then
+                        err "Caddy $is_new_ver 存在长连接回归，已拒绝安装；请使用 $(caddy_recommended_stable_version) 或更高稳定版."
+                        return 1
+                    fi
+                    ;;
+                cloudflared)
+                    admin_update_cloudflared_version_allowed "$is_new_ver" || {
+                        err "cloudflared 更新预检未通过."
+                        return 1
+                    }
+                    ;;
+            esac
+        fi
+        msg "DRY-RUN: 将检查并更新 $is_show_name (当前: ${is_run_ver:-unknown} -> 目标: ${is_new_ver:-latest})，本次不下载、替换文件或重启服务"
+        return 0
+    fi
+
     if [[ $is_run_ver == "$is_new_ver" ]]; then
         msg "\n自定义版本和当前 $is_show_name 版本一样, 无需更新.\n"
-        exit
+        return 0
     fi
 
     if [[ $is_new_ver ]]; then
@@ -310,7 +338,7 @@ admin_update() {
         get_latest_version "$is_update_name"
         if [[ $is_run_ver == "$latest_ver" ]]; then
             msg "\n$is_show_name 当前已经是最新版本了.\n"
-            exit
+            return 0
         fi
         msg "\n发现 $is_show_name 新版本: $(_green $latest_ver)\n"
         is_new_ver=$latest_ver

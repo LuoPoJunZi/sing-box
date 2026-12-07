@@ -22,6 +22,7 @@ query_get() {
             fi
             ;;
         file)
+            unset is_config_file is_auto_get_config
             is_file_str=$2
             if [[ ! $is_file_str ]]; then is_file_str='.json$'; fi
             mapfile -t is_all_json < <(list_conf_json_names "$is_file_str")
@@ -29,6 +30,14 @@ query_get() {
             if [[ ${#is_all_json[@]} -eq 1 ]]; then
                 is_config_file=${is_all_json[0]}
                 is_auto_get_config=1
+            elif [[ ${2:-} ]]; then
+                local candidate
+                for candidate in "${is_all_json[@]}"; do
+                    if [[ ${candidate,,} == "${2,,}" || ${candidate,,} == "${2,,}.json" ]]; then
+                        is_config_file=$candidate
+                        break
+                    fi
+                done
             fi
             if [[ ! $is_config_file ]]; then
                 if [[ $is_dont_auto_exit ]]; then return; fi
@@ -45,12 +54,14 @@ query_get() {
                 is_socks_user=$username
                 is_socks_pass=$password
                 is_config_name=$is_config_file
+                is_https_port=${is_default_https_port:-443}
 
                 if [[ $is_caddy && $host && -f $is_caddy_conf/$host.conf ]]; then
-                    is_tmp_https_port=$(grep -E -o "$host:[1-9][0-9]?+" $is_caddy_conf/$host.conf | sed s/.*://)
+                    is_tmp_https_port=$(grep -E -o "$host:[1-9][0-9]*" $is_caddy_conf/$host.conf | sed s/.*://)
                 fi
-                if [[ $host && ! -f $is_caddy_conf/$host.conf ]]; then is_no_auto_tls=1; fi
+                if [[ $host && $is_config_file != CFtunnel-* && ! -f $is_caddy_conf/$host.conf ]]; then is_no_auto_tls=1; fi
                 if [[ $is_tmp_https_port ]]; then is_https_port=$is_tmp_https_port; fi
+                if [[ $is_no_auto_tls ]]; then is_https_port=443; fi
                 if [[ $is_client && $host ]]; then port=$is_https_port; fi
                 query_protocol_metadata
             fi
@@ -74,10 +85,18 @@ query_get() {
             fi
             ;;
         ssss | ss2022)
-            if [[ $ss_method == *128* ]]; then
-                $is_core_bin generate rand 16 --base64
+            if [[ -x ${is_core_bin:-} ]]; then
+                if [[ $ss_method == *128* ]]; then
+                    "$is_core_bin" generate rand 16 --base64
+                else
+                    "$is_core_bin" generate rand 32 --base64
+                fi
             else
-                $is_core_bin generate rand 32 --base64
+                if [[ $ss_method == *128* ]]; then
+                    openssl rand -base64 16
+                else
+                    openssl rand -base64 32
+                fi
             fi
             ;;
         ping)

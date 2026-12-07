@@ -4,7 +4,7 @@
 # ==========================================
 
 author="LuoPoJunZi"
-is_sh_ver="v26.12.1"
+is_sh_ver="v26.12.7"
 is_sh_repo="LuoPoJunZi/sing-box"
 
 # --- 1. 终端 UI 颜色定义 ---
@@ -107,6 +107,7 @@ is_caddyfile="$is_caddy_dir/Caddyfile"
 is_caddy_conf="$is_caddy_dir/$author"
 is_http_port=80
 is_https_port=443
+is_default_https_port=443
 
 # --- 3. 基础系统工具包装 ---
 load() {

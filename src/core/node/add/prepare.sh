@@ -84,6 +84,9 @@ write_add_apply_cli_args() {
 }
 
 write_add_prepare_protocol_args() {
+    unset is_use_tls is_reality is_socks is_install_caddy is_add_opts
+    unset is_use_port is_use_uuid is_use_host is_use_path is_use_pass is_use_method
+    unset is_use_door_addr is_use_door_port is_use_servername is_use_socks_user is_use_socks_pass is_use_cf_token
     case ${is_new_protocol,,} in
         *-tls)
             is_use_tls=1

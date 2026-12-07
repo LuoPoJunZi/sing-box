@@ -8,7 +8,7 @@ query_read_node() {
         door_port door_addr net_type path host is_servername is_private_key is_short_id is_public_key)
     local values=() jq_options=()
     [[ ${OSTYPE:-} == msys* ]] && jq_options+=(-b)
-    unset is_reality is_no_auto_tls is_tmp_https_port
+    unset is_reality is_no_auto_tls is_tmp_https_port is_tcp_http
     for field in "${fields[@]}"; do unset "$field"; done
     if ! data=$(jq "${jq_options[@]}" -je '
         [(.inbounds[0] | .type, .listen_port,

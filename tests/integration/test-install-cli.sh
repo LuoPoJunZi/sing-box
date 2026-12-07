@@ -13,6 +13,12 @@ help_output=$(NO_COLOR=1 TERM=dumb bash install.sh --help)
 [[ $help_output == *'Usage: install.sh'* ]] || fail "help output missing usage"
 [[ $help_output != *$'\033'* ]] || fail "help output contains ANSI escapes"
 
+stdin_herestring_help=$(NO_COLOR=1 TERM=dumb bash -s -- --help <<< "$(< install.sh)")
+[[ $stdin_herestring_help == *'Usage:'* ]] || fail "stdin herestring install.sh did not run main"
+
+stdin_redir_help=$(NO_COLOR=1 TERM=dumb bash -s -- --help < install.sh)
+[[ $stdin_redir_help == *'Usage:'* ]] || fail "stdin redirect install.sh did not run main"
+
 set +e
 unknown_output=$(NO_COLOR=1 TERM=dumb bash install.sh --unknown 2>&1)
 unknown_status=$?

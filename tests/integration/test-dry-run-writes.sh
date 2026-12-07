@@ -46,6 +46,32 @@ get_port || exit 1
 for command in bbr bin run format import dns domain sub mystery; do
     admin_dispatch_command "$command" ignored
 done
+
+# Dry-run update and fix-caddyfile must not download, replace files, or run background restarts.
+(
+    . src/lib/version.sh
+    . src/core/utils/compat.sh
+    . src/core/admin/update.sh
+    update() { admin_update "$@"; }
+    load() { . "$ROOT_DIR/src/$1"; }
+    err() { return 1; }
+    get_latest_version() { unexpected get_latest_version; }
+    download_stage_component() { unexpected download_stage_component; }
+    admin_update_core() { unexpected admin_update_core; }
+    admin_update_script() { unexpected admin_update_script; }
+    is_core=sing-box
+    is_core_name=sing-box
+    is_core_ver=1.14.6
+    is_sh_ver=v26.12.1
+    is_caddy=1
+    is_caddy_ver=v2.11.9
+    is_new_ver=v9.9.9
+    admin_dispatch_command update core
+    admin_dispatch_command update core 1.14.7
+    admin_dispatch_command update sh
+    admin_dispatch_command U
+    admin_dispatch_command fix-caddyfile
+)
 [[ ! -e "$tmp_dir/missing" && ! -e "$tmp_dir/mutation" ]]
 
 # Select an SNI using real storage/cache helpers, without external network access.
