@@ -4,15 +4,42 @@ ui_msg() { echo -e "$@"; }
 
 ui_msg_ul() { ui_link "$@"; }
 
-ui_hr() { ui_brand "====================================================="; }
+ui_hr() {
+    case ${1:-56} in
+        64) ui_brand "================================================================" ;;
+        *) ui_brand "========================================================" ;;
+    esac
+}
 
-ui_divider() { ui_muted "-----------------------------------------------------"; }
+ui_divider() {
+    case ${1:-56} in
+        64) ui_muted "----------------------------------------------------------------" ;;
+        *) ui_muted "--------------------------------------------------------" ;;
+    esac
+}
 
 ui_section() { ui_warn "$@"; }
 
 ui_option_num() { ui_key "($1)"; }
 
 ui_range() { ui_error "$@"; }
+
+ui_submenu_header() {
+    local title=$1 width=${2:-56}
+    msg
+    ui_hr "$width"
+    ui_title "  $title"
+    ui_hr "$width"
+}
+
+ui_submenu_footer() {
+    local return_label=${1:-返回主面板} width=${2:-56}
+    ui_divider "$width"
+    echo -e "  $(ui_option_num 0)  $return_label"
+    ui_divider "$width"
+}
+
+ui_back_msg() { ui_warn "已返回上级菜单..."; }
 
 ui_cancel_msg() { ui_warn "已安全取消当前操作，正在返回主面板..."; }
 
@@ -35,13 +62,12 @@ ui_show_list() {
     local index=1 item
     for item in "$@"; do
         if [[ $index -lt 10 ]]; then
-            echo "($index)  $item"
+            echo -e "  $(ui_option_num "$index")  $item"
         else
-            echo "($index) $item"
+            echo -e "  $(ui_option_num "$index") $item"
         fi
         ((index++))
     done
-    echo
 }
 
 ui_footer_msg() {

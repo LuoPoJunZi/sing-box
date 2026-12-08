@@ -21,8 +21,15 @@ runtime_snapshot_restore() {
         if [[ $is_dont_auto_exit ]]; then
             target_id="${snapshot_items[0]}"
         else
+            local rollback_title="sing-box > 回滚快照"
+            if [[ ${is_parent_menu:-} == advanced ]]; then
+                rollback_title="sing-box > 进阶选项 > 回滚快照"
+            fi
             is_tmp_list=("${snapshot_items[@]}")
-            ask list target_id "" "\n请选择要回滚的快照:"
+            ask list target_id "" "$rollback_title" || {
+                unset is_tmp_list
+                return 1
+            }
             unset is_tmp_list
         fi
     fi

@@ -1,10 +1,13 @@
 #!/bin/bash
 
 runtime_cron_task() {
-    msg "\n------------- 自动维护任务 (Cron) -------------"
-    msg "注意: 日志清理是保持 VPS 稳定运行的必要选项."
-    is_tmp_list=("启用: 自动更新核心 + 自动清空日志 (推荐)" "启用: 仅自动清空日志 (手动更新核心)" "关闭: 停止所有自动维护任务")
-    ask list is_do_cron "" "\n请选择自动维护任务:"
+    is_opt_sub_header="提示: 定期清理日志有助于保持 VPS 磁盘稳定运行"
+    is_tmp_list=(
+        "启用: 每周自动更新核心 + 每日清空日志 (推荐)"
+        "启用: 仅每日凌晨自动清空日志"
+        "关闭: 停止所有自动维护任务"
+    )
+    ask list is_do_cron "" "sing-box > 自动维护任务 (Cron)" || return 0
     case $REPLY in
         1)
             (

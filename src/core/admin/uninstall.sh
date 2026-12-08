@@ -111,7 +111,7 @@ admin_uninstall_preview() {
 }
 
 admin_uninstall() {
-    ui_warn_msg "卸载不会自动创建快照。如需备份，请先返回主面板，在 (9) 进阶选项 中使用快照功能。"
+    ui_warn_msg "卸载不会自动创建快照。如需备份，请先返回主面板，在 (7) 进阶选项 中使用快照功能。"
     msg
     msg "$(ui_danger_text "完全卸载") 将清理本脚本创建的配置、节点、日志、命令、服务、计划任务、CFtunnel、Caddy 与防火墙放行记录。"
 

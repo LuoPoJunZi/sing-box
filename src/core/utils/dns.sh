@@ -37,9 +37,34 @@ dns_set() {
             *) err "无法识别 DNS 参数" ;;
         esac
     else
-        is_tmp_list=("${is_dns_list[@]}")
-        ask list is_dns_use "" "\n请选择 DNS:\n"
-        [[ $is_dns_use == "set" ]] && ask string is_dns_use "请输入 DNS: "
+        local dns_title="sing-box > 设置 DNS" saved_parent=${is_parent_menu:-}
+        if [[ $saved_parent == advanced ]]; then
+            dns_title="sing-box > 进阶选项 > 设置 DNS"
+        fi
+        while :; do
+            is_ask_back=
+            is_tmp_list=(
+                "Cloudflare DNS (1.1.1.1)"
+                "Google DNS (8.8.8.8)"
+                "Google DoH/H3 (h3://dns.google/dns-query)"
+                "Cloudflare DoH/H3 (h3://cloudflare-dns.com/dns-query)"
+                "Cloudflare 家庭保护 DoH/H3 (拦截恶意与成人域名)"
+                "自定义输入 DNS 地址"
+                "停用内置 DNS 配置 (恢复默认)"
+            )
+            ask list is_dns_use "" "$dns_title" || return 1
+            is_dns_use=${is_dns_list[$REPLY - 1]}
+            if [[ $is_dns_use == "set" ]]; then
+                is_parent_menu=dns
+                if ! ask string is_dns_use "请输入 DNS 地址"; then
+                    is_parent_menu=$saved_parent
+                    [[ ${is_ask_back:-} == 1 ]] && continue
+                    return 1
+                fi
+                is_parent_menu=$saved_parent
+            fi
+            break
+        done
     fi
     [[ -f $is_config_json ]] || {
         err "主配置文件不存在: $is_config_json"
