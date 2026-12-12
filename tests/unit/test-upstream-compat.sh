@@ -20,14 +20,14 @@ msg() { :; }
 . src/core/runtime/doctor.sh
 
 [[ $(sing_box_minimum_supported_version) == 1.13.19 ]] || fail "minimum supported sing-box version changed unexpectedly"
-[[ $(sing_box_recommended_stable_version) == 1.14.7 ]] || fail "recommended stable sing-box version is not 1.14.7"
+[[ $(sing_box_recommended_stable_version) == 1.14.9 ]] || fail "recommended stable sing-box version is not 1.14.9"
 [[ $(sing_box_recommended_min_version) == 1.13.19 ]] || fail "legacy minimum-version helper changed unexpectedly"
 [[ $(caddy_recommended_stable_version) == 2.11.9 ]] || fail "recommended Caddy baseline is not 2.11.9"
 [[ $(cloudflared_recommended_stable_version) == 2026.12.0 ]] || fail "recommended cloudflared baseline is not 2026.12.0"
 [[ $(cloudflared_minimum_safe_version) == 2026.10.4 ]] || fail "cloudflared security floor drift"
 caddy_version_has_stream_regression v2.11.6 || fail "Caddy streaming regression was not detected"
 if caddy_version_has_stream_regression 2.11.7; then fail "fixed Caddy version was marked regressed"; fi
-for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     sing_box_version_has_reported_reality_fallback_risk "$version" || fail "reviewed Reality risk missed $version"
 done
 if sing_box_version_has_reported_reality_fallback_risk 1.14.1 || sing_box_version_has_reported_reality_fallback_risk 1.14.5; then
@@ -137,6 +137,26 @@ if admin_update_core_preflight v1.14.0; then
     fail "1.14 update preflight allowed manual-migration configs"
 fi
 
+(
+    is_config_json="$tmp_dir/safe-main.json"
+    is_conf_dir="$tmp_dir/tls"
+    mkdir "$is_conf_dir"
+    node="$is_conf_dir/custom.json"
+    msg() { printf '%s\n' "$*"; }
+    for option in '"client_authentication":"request"' '"client_certificate":["private-value"]' '"client_certificate_path":"private-value"' '"client_certificate_public_key_sha256":["private-value"]'; do
+        printf '{"inbounds":[{"tls":{"enabled":true,"reality":{"enabled":true},%s}}]}\n' "$option" > "$node"
+        before=$(sha256sum "$node")
+        admin_update_core_preflight v1.14.8 || fail 'earlier release blocked by new TLS check'
+        if detail=$(admin_update_core_preflight v1.14.9); then fail 'incompatible TLS accepted'; fi
+        [[ $detail == *"custom.json"* && $detail == *"Reality"* && $detail != *private-value* ]]
+        [[ $(sha256sum "$node") == "$before" ]]
+    done
+    printf '%s\n' '{"inbounds":[{"tls":{"enabled":true,"client_authentication":"request"}},{"tls":{"enabled":true,"reality":{"enabled":true},"client_authentication":"no","client_certificate":[]}}]}' > "$node"
+    admin_update_core_preflight v1.14.9 || fail 'compatible TLS blocked'
+    printf '{broken' > "$node"
+    if admin_update_core_preflight v1.14.9 > /dev/null; then fail 'invalid JSON passed TLS check'; fi
+)
+
 doctor_output=""
 runtime_doctor_ok() { doctor_output+="OK:$*"$'\n'; }
 runtime_doctor_warn() { doctor_output+="WARN:$*"$'\n'; }
@@ -153,12 +173,12 @@ is_core_ver=1.13.19
 if runtime_doctor_sing_box_version; then
     fail "minimum supported sing-box version was treated as recommended"
 fi
-grep -q '推荐稳定版 1.14.7' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.7"
+grep -q '推荐稳定版 1.14.9' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.9"
 
 doctor_output=""
-is_core_ver=1.14.7
+is_core_ver=1.14.9
 runtime_doctor_sing_box_version || fail "recommended sing-box stable version failed doctor"
-grep -q '推荐稳定版基线 1.14.7' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.7"
+grep -q '推荐稳定版基线 1.14.9' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.9"
 
 doctor_output=""
 is_core_ver=1.15.0-alpha.1

@@ -46,6 +46,14 @@ reset_case() {
     custom_remark='测试 节点#1'
 }
 
+# v2rayN 8.0.4 InsecureNodeChecker exempts TLS/Reality on Xray VLESS and
+# Trojan. Check the actual query, excluding fragments and duplicate keys.
+assert_secure_transport() {
+    local query=${is_url%%#*} expected=$1
+    query=${query#*\?}
+    [[ "&$query&" == *"&security=$expected&"* && $query != *security=*security=* ]] || fail "missing or ambiguous $expected security"
+}
+
 reset_case
 is_protocol=hysteria2
 net=hysteria2
@@ -62,6 +70,7 @@ is_protocol=trojan
 net=trojan
 password='p@ss word'
 query_info
+assert_secure_transport tls
 [[ $is_url == *'pcs='* ]] || fail "Trojan pcs missing"
 [[ $is_url != *'insecure='* && $is_url != *'allowInsecure='* ]] || fail "Trojan still exports deprecated insecure fields"
 [[ ${is_info_str[3]} == 'p@ss word' && ${#is_info_str[@]} -eq 7 ]] || fail "Trojan info fields split on whitespace"
@@ -89,6 +98,7 @@ is_public_key='public+/key='
 is_short_id='1a2b3c4d'
 net_type=tcp
 query_info
+assert_secure_transport reality
 [[ $is_url == *'security=reality'*'&pbk=public%2B%2Fkey%3D'*'&sid=1a2b3c4d'* ]] || fail "Reality fields missing"
 
 reset_case
@@ -111,7 +121,33 @@ is_short_id='1a2b3c4d'
 net_type=http
 is_new_protocol=VLESS-HTTP2-REALITY
 query_info
+assert_secure_transport reality
 [[ ${#is_info_show[@]} -eq 10 && ${#is_info_str[@]} -eq 10 && ${is_info_str[4]} == h2 ]] || fail "Reality-H2 info fields misaligned"
+
+for protocol in vless trojan; do
+    for transport in h2 ws httpupgrade; do
+        reset_case
+        is_protocol=$protocol
+        net=$transport
+        host=proxy.example.com
+        path=/test
+        uuid=11111111-1111-1111-1111-111111111111
+        password='test'
+        query_info
+        [[ $is_url == "$protocol://"* ]] || fail "wrong scheme for $protocol/$transport"
+        assert_secure_transport tls
+    done
+done
+reset_case
+is_config_name=CFtunnel-test.json
+is_protocol=vless
+net=ws
+uuid=11111111-1111-1111-1111-111111111111
+host=tunnel.example.com
+path=/test
+query_info
+[[ $is_url == vless://* ]] || fail "CFtunnel scheme"
+assert_secure_transport tls
 
 reset_case
 is_protocol=shadowsocks

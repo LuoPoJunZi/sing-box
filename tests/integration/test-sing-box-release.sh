@@ -136,6 +136,18 @@ for node_file in "$conf_dir"/*.json; do
     }
 done
 
+# 1.14.9 rejects unsupported client authentication on Reality inbounds.
+if version_is_at_least "$compat_version" 1.14.9; then
+    jq '.inbounds[0].tls.client_authentication = "request"' "$conf_dir/VLESS-REALITY.json" > "$tmp_dir/conflict.json"
+    if "$core_binary" check -c "$modern_config" -c "$tmp_dir/conflict.json" > "$tmp_dir/tls.log" 2>&1; then
+        fail "Reality accepted incompatible TLS client authentication"
+    fi
+    grep -qi 'client authentication is unavailable in reality' "$tmp_dir/tls.log" || fail "unexpected TLS rejection reason"
+    jq '.inbounds[0].tls.client_authentication = "request"' "$conf_dir/Trojan.json" > "$tmp_dir/standard.json"
+    "$core_binary" check -c "$modern_config" -c "$tmp_dir/standard.json" || fail "valid standard TLS rejected"
+    echo '[sing-box-release] TLS preflight verified against real core'
+fi
+
 # Validate the complete staged config set using the real core (no services).
 . src/core/node/transaction.sh
 (

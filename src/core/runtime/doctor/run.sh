@@ -117,6 +117,7 @@ runtime_doctor() {
 
         if systemctl is-active --quiet "$is_core" 2> /dev/null; then
             runtime_doctor_ok "服务状态: $is_core 运行中"
+            runtime_doctor_process_resources
         else
             runtime_doctor_warn "服务状态: $is_core 未运行"
             warn_service=1
@@ -237,7 +238,7 @@ runtime_doctor() {
             msg "16) Reality 上游报告：跟踪 SagerNet/sing-box #4610；先隔离复现，等待经验证的上游稳定修复，不在现有业务上试改"
         fi
         if [[ $warn_build_security -eq 1 ]]; then
-            msg "17) 编译依赖：分别核查 HTTP/2、eMudhra、GO-2026-6859、gRPC/JOSE 及系统 CA；按实际模块与调用路径判断，不把组件升级或兼容测试当作全部安全验收"
+            msg "17) 编译依赖：分别核查 12 月 Go/x/net、HTTP/2、eMudhra、GO-2026-6859、gRPC/JOSE 及系统 CA；按实际模块与调用路径判断，不把组件升级或兼容测试当作全部安全验收"
         fi
         if [[ $warn_cloudflared_security -eq 1 ]]; then
             msg "18) cloudflared 凭据/metrics：按上方提示在维护窗口核查 token 文件权限及回环监听；已有服务不会自动迁移或重启"

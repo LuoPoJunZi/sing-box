@@ -42,10 +42,10 @@ export TERM=dumb
 
 is_sh_dir="$ROOT_DIR"
 is_sh_repo="LuoPoJunZi/sing-box"
-is_sh_ver="v26.12.8"
+is_sh_ver="v26.12.12"
 is_core="sing-box"
 is_core_name="sing-box"
-is_core_ver="1.14.7"
+is_core_ver="1.14.9"
 is_core_dir="$tmp_dir/etc/sing-box"
 is_conf_dir="$is_core_dir/conf"
 is_log_dir="$tmp_dir/log"
@@ -120,8 +120,8 @@ is_main_menu() { echo "CALLED_MAIN_MENU" >> "$calls_log"; }
 # 1. Verify Scheme A Main Menu rendering & strict 1..10 order
 : > "$calls_log"
 main_output=$(admin_is_main_menu <<< $'1\n' 2>&1)
-assert_contains "$main_output" "sing-box 管理面板 v26.12.8  |  快捷启动: sb" "main header"
-assert_contains "$main_output" "Core: 1.14.7 (running) | Nodes: 1" "main status"
+assert_contains "$main_output" "sing-box 管理面板 v26.12.12  |  快捷启动: sb" "main header"
+assert_contains "$main_output" "Core: 1.14.9 (running) | Nodes: 1" "main status"
 assert_contains "$main_output" "(1)  添加配置" "main option 1"
 assert_contains "$main_output" "(5)  服务控制" "main option 5"
 assert_contains "$main_output" "(7)  进阶选项" "main option 7"

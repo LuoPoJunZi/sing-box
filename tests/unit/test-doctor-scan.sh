@@ -25,10 +25,13 @@ output=$(runtime_doctor_client_compat || true)
 printf '%s\n' '{"dns":{"servers":[{"address":"local"}]}}' > "$is_config_json"
 output=$(runtime_doctor_sing_box_config_compat || true)
 [[ $output == *'main.json'* && $output == *'待迁移配置'* ]]
+printf '%s\n' '{"inbounds":[{"tls":{"enabled":true,"reality":{"enabled":true},"client_certificate_path":"private-value"}}]}' > "$is_config_json"
+if output=$(runtime_doctor_sing_box_config_compat); then exit 1; fi
+[[ $output == *'main.json: Reality 与 TLS 客户端认证冲突'* && $output != *private-value* ]]
 # Report the reviewed upstream Reality bug only when Reality nodes exist.
 printf '%s\n' '{"inbounds":[{"type":"vless","listen_port":31001,"users":[{"uuid":"test"}],"tls":{"reality":{"enabled":true,"private_key":"test","short_id":["0123abcd"],"handshake":{"server":"example.com"}},"server_name":"example.com"}}],"outbounds":[{"tag":"public_key_test"}]}' > "$is_conf_dir/reality.json"
 runtime_doctor_port_listening() { return 0; }
-for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     if runtime_doctor_reality > "$tmp_dir/output"; then
         echo '[doctor-scan] reviewed Reality risk did not return a warning' >&2
         exit 1
@@ -36,7 +39,7 @@ for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.15.0-alpha.10 1.15.0-alp
     output=$(< "$tmp_dir/output")
     [[ $output == *'#4610'* && $output == *'尚未确认修复'* && $output == *'不重启服务'* ]]
 done
-for is_core_ver in 1.14.1 1.14.5 1.15.0 ''; do
+for is_core_ver in 1.14.1 1.14.5 1.14.8 1.15.0 ''; do
     if runtime_doctor_reality > "$tmp_dir/output"; then
         echo '[doctor-scan] unreviewed Reality version silently passed' >&2
         exit 1

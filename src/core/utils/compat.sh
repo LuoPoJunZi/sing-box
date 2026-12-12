@@ -5,7 +5,15 @@ compat_sing_box_issue_report() {
 
     [[ -f $config_file ]] || return 1
     jq -r '
+        def specified: . != null and . != "" and . != [];
         [
+            ["reality_client_auth", ([.inbounds[]? | .tls? | objects |
+                select(.enabled == true and .reality.enabled == true) |
+                select((.client_authentication // "no") != "no" or
+                    (.client_certificate | specified) or
+                    (.client_certificate_path | specified) or
+                    (.client_certificate_public_key_sha256 | specified))
+            ] | length)],
             ["legacy_dns_server", ([.dns.servers[]? | select(type == "object" and has("address"))] | length)],
             ["legacy_dns_special_server", ([.dns.servers[]? | select(
                 type == "object" and

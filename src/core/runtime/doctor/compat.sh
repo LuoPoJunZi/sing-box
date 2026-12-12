@@ -169,6 +169,7 @@ runtime_doctor_caddy_security() {
 
 runtime_doctor_compat_issue_label() {
     case $1 in
+        reality_client_auth) printf '%s\n' "Reality 与 TLS 客户端认证冲突（1.14.9 起拒绝，请手动核实认证需求）" ;;
         legacy_dns_server) printf '%s\n' "旧 DNS server" ;;
         legacy_dns_special_server) printf '%s\n' "特殊旧 DNS server" ;;
         legacy_dns_server_options) printf '%s\n' "旧 DNS server 策略字段" ;;
@@ -187,7 +188,7 @@ runtime_doctor_compat_issue_label() {
 }
 
 runtime_doctor_sing_box_config_compat() {
-    local config_file config_name issue_key issue_count label detail=""
+    local config_file config_name issue_key issue_count label detail="" report
     local issue_total=0 issue_config_count=0
     local config_files=() node_configs=() issue_items=() manual_files=()
 
@@ -199,7 +200,12 @@ runtime_doctor_sing_box_config_compat() {
     fi
 
     for config_file in "${config_files[@]}"; do
-        jq empty "$config_file" > /dev/null 2>&1 || continue
+        if ! report=$(compat_sing_box_issue_report "$config_file"); then
+            issue_items+=("${config_file##*/}: 配置解析失败，请检查 JSON 格式与文件权限")
+            ((issue_total += 1))
+            ((issue_config_count += 1))
+            continue
+        fi
         detail=""
         while IFS=$'\t' read -r issue_key issue_count; do
             issue_count=${issue_count%$'\r'}
@@ -207,11 +213,11 @@ runtime_doctor_sing_box_config_compat() {
             label=$(runtime_doctor_compat_issue_label "$issue_key")
             detail="${detail:+$detail, }$label=$issue_count"
             ((issue_total += issue_count))
-        done < <(compat_sing_box_issue_report "$config_file")
+        done <<< "$report"
         if [[ $detail ]]; then
             config_name=$(basename "$config_file")
             issue_items+=("$config_name: $detail")
-            ((issue_config_count++))
+            ((issue_config_count += 1))
         fi
     done
 

@@ -22,13 +22,27 @@ admin_update_replace_binary() {
 }
 
 admin_update_core_preflight() {
-    local target_version=$1 config_file
+    local target_version=$1 config_file report
     local manual_files=()
 
     version_is_at_least "$target_version" 1.14.0 || return 0
     if ! command -v jq > /dev/null 2>&1; then
         msg "缺少 jq，无法执行 sing-box 1.14 配置兼容预检."
         return 1
+    fi
+    if version_is_at_least "$target_version" 1.14.9; then
+        for config_file in "$is_config_json" "$is_conf_dir"/*.json; do
+            [[ -f $config_file ]] || continue
+            if ! report=$(compat_sing_box_issue_report "$config_file"); then
+                msg "无法完成配置预检: $config_file，请检查 JSON 格式与文件权限."
+                return 1
+            fi
+            if [[ $report == *$'reality_client_auth\t'* ]]; then
+                msg "sing-box 1.14.9 起 Reality 入站不支持 TLS 客户端证书认证: $config_file"
+                msg "请先核实认证需求并手动调整配置，未自动删除认证字段."
+                return 1
+            fi
+        done
     fi
     mapfile -t manual_files < <(compat_sing_box_114_manual_files "$is_config_json" "$is_conf_dir")
     [[ ${#manual_files[@]} -eq 0 ]] && return 0
@@ -346,7 +360,10 @@ admin_update() {
 
     case $is_update_name in
         core)
-            admin_update_core_preflight "$is_new_ver" || err "sing-box 核心更新预检未通过."
+            admin_update_core_preflight "$is_new_ver" || {
+                err "sing-box 核心更新预检未通过."
+                return 1
+            }
             ;;
         cloudflared)
             admin_update_cloudflared_version_allowed "$is_new_ver" || err "cloudflared 更新预检未通过."

@@ -57,6 +57,9 @@ runtime_doctor_go_build_report() {
 
     runtime_doctor_go_ca_report "$label" "$go_version" || issue=1
     runtime_doctor_go_http1_report "$label" "$go_version" || issue=1
+    runtime_doctor_go_december_report "$label" "$go_version" || issue=1
+    runtime_doctor_module_report "$label" 'x/net (GO-2026-7051/7052)' "$net_version" 0.64.0 \
+        '核查 IDNA 与 HTTP/2 trailers；Go 1.27+ 的外部 http2 相关方法仅在 http2legacy 构建中使用' || issue=1
     runtime_doctor_module_report "$label" gRPC "$grpc_version" 1.83.2 \
         'HTTP/2 帧处理及路径授权/xDS 公告；需核对是否编入并使用相应传输/授权路径' || issue=1
     runtime_doctor_module_report "$label" go-jose/v4 "$jose_v4" 4.1.6 \
@@ -97,10 +100,26 @@ runtime_doctor_go_build_report() {
         issue=1
     fi
     if [[ $issue -eq 1 ]]; then
-        runtime_doctor_info "请结合实际 HTTP/1 限流、HTTP/2 监听和配置核查；优先采用上游安全构建。HTTP/2 工具链基线为 Go 1.26.9 或 1.27.2+，MaxBytesReader 基线为 Go 1.26.11 或 1.27.4+，x/net 至少 v0.60.0."
+        runtime_doctor_info "请结合实际调用路径核查，优先采用上游安全构建。12 月补丁基线为 Go 1.26.12 或 1.27.5+，x/net 至少 v0.64.0."
         runtime_doctor_info "这不是可利用性结论；不会自动重编译、替换二进制、停用协议或重启服务."
     fi
     return "$issue"
+}
+
+# https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI
+runtime_doctor_go_december_report() {
+    local label=$1 go_version=$2 version=${2#go}
+    if [[ ! $go_version =~ ^go[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        runtime_doctor_warn "$label Go 2026-12: 编译版本未核实，无法确认 6 项标准库补丁"
+    elif { version_is_at_least "$version" 1.26.12 && version_is_less_than "$version" 1.27.0; } || version_is_at_least "$version" 1.27.5; then
+        runtime_doctor_ok "$label Go 2026-12: $go_version 达到 6 项标准库补丁基线"
+        return 0
+    else
+        runtime_doctor_warn "$label Go 2026-12: $go_version 低于 Go 1.26.12 / 1.27.5 补丁基线"
+    fi
+    runtime_doctor_info "核查 HTTPS 代理连接复用（CVE-2026-97053）、IDNA（CVE-2026-97044）、JSON 解码（CVE-2026-97050）."
+    runtime_doctor_info "核查 multipart（CVE-2026-97049）、媒体类型解析（CVE-2026-97048）及反向代理 trailers（CVE-2026-97047）."
+    return 1
 }
 
 # This compares reviewed advisory baselines, not configuration reachability.
@@ -185,7 +204,7 @@ runtime_doctor_build_security() {
     if binary=$(command -v cloudflared) && [[ -x $binary ]]; then
         runtime_doctor_go_build_binary cloudflared "$binary" cloudflared || issue=1
     fi
-    runtime_doctor_info "编译依赖检查覆盖 HTTP/2、GO-2026-6859、eMudhra 及 gRPC/JOSE 公告基线；缺失信息保持未核实。可在隔离开发机用 go version -m <二进制副本> 补查，不需要在服务器安装 Go，doctor 也不自动调用 Go."
+    runtime_doctor_info "编译依赖检查覆盖 12 月 Go/x/net、HTTP/2、GO-2026-6859、eMudhra 及 gRPC/JOSE 公告基线；缺失信息保持未核实。可在隔离开发机用 go version -m <二进制副本> 补查，不需要在服务器安装 Go，doctor 也不自动调用 Go."
     runtime_doctor_info "系统 CA/自定义 CA/内置证书库状态未核实：请按发行版公告更新并单独验证实际 TLS 路径。浏览器或 curl 测试通过不代表其他应用安全；doctor 不联网探测或修改信任库."
     return "$issue"
 }
