@@ -4,7 +4,7 @@
 # ==========================================
 
 author="LuoPoJunZi"
-is_sh_ver="v26.12.12"
+is_sh_ver="v26.12.28"
 is_sh_repo="LuoPoJunZi/sing-box"
 
 # --- 1. 终端 UI 颜色定义 ---
@@ -69,7 +69,7 @@ _magenta() { ui_style "$magenta" "$@"; }
 _red_bg() { ui_danger_badge "$@"; }
 
 _rm() { rm -rf "$@"; }
-_cp() { cp -rf "$@"; }
+_cp() { cp -Rf "$@"; }
 _sed() { sed -i "$@"; }
 _mkdir() { mkdir -p "$@"; }
 

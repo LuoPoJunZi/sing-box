@@ -148,6 +148,18 @@ if version_is_at_least "$compat_version" 1.14.9; then
     echo '[sing-box-release] TLS preflight verified against real core'
 fi
 
+# 1.14.10 removed the deprecated CCM and OCM services.
+if version_is_at_least "$compat_version" 1.14.10; then
+    for service_type in ccm ocm; do
+        printf '{"services":[{"type":"%s","tag":"test-%s"}]}\n' "$service_type" "$service_type" > "$tmp_dir/removed-$service_type.json"
+        if "$core_binary" check -c "$tmp_dir/removed-$service_type.json" > "$tmp_dir/service.log" 2>&1; then
+            fail "sing-box $compat_tag unexpectedly accepted removed $service_type service"
+        fi
+        grep -qi "${service_type} service is removed in sing-box 1.14.10" "$tmp_dir/service.log" || fail "unexpected $service_type rejection reason"
+    done
+    echo '[sing-box-release] CCM/OCM removal verified against real core'
+fi
+
 # Validate the complete staged config set using the real core (no services).
 . src/core/node/transaction.sh
 (

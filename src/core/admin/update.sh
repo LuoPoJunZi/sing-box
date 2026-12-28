@@ -42,6 +42,11 @@ admin_update_core_preflight() {
                 msg "请先核实认证需求并手动调整配置，未自动删除认证字段."
                 return 1
             fi
+            if version_is_at_least "$target_version" 1.14.10 && [[ $report == *$'removed_ccm_ocm_service\t'* ]]; then
+                msg "sing-box 1.14.10 起已移除 ccm/ocm 服务: $config_file"
+                msg "请先手动移除或迁移相关 services 配置，未自动修改文件."
+                return 1
+            fi
         done
     fi
     mapfile -t manual_files < <(compat_sing_box_114_manual_files "$is_config_json" "$is_conf_dir")

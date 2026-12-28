@@ -28,10 +28,13 @@ output=$(runtime_doctor_sing_box_config_compat || true)
 printf '%s\n' '{"inbounds":[{"tls":{"enabled":true,"reality":{"enabled":true},"client_certificate_path":"private-value"}}]}' > "$is_config_json"
 if output=$(runtime_doctor_sing_box_config_compat); then exit 1; fi
 [[ $output == *'main.json: Reality 与 TLS 客户端认证冲突'* && $output != *private-value* ]]
+printf '%s\n' '{"services":[{"type":"ccm","tag":"c","credential_path":"private-cred"},{"type":"ocm","tag":"o","users":[{"token":"private-token"}]}]}' > "$is_config_json"
+if output=$(runtime_doctor_sing_box_config_compat); then exit 1; fi
+[[ $output == *'main.json: 已移除的 ccm/ocm 服务'* && $output == *'=2'* && $output != *private-cred* && $output != *private-token* ]]
 # Report the reviewed upstream Reality bug only when Reality nodes exist.
 printf '%s\n' '{"inbounds":[{"type":"vless","listen_port":31001,"users":[{"uuid":"test"}],"tls":{"reality":{"enabled":true,"private_key":"test","short_id":["0123abcd"],"handshake":{"server":"example.com"}},"server_name":"example.com"}}],"outbounds":[{"tag":"public_key_test"}]}' > "$is_conf_dir/reality.json"
 runtime_doctor_port_listening() { return 0; }
-for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for is_core_ver in 1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.14.11 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     if runtime_doctor_reality > "$tmp_dir/output"; then
         echo '[doctor-scan] reviewed Reality risk did not return a warning' >&2
         exit 1

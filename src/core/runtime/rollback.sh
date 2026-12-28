@@ -76,13 +76,13 @@ runtime_snapshot_restore() {
     if [[ -d $target_dir/conf ]]; then
         rm -rf -- "$is_conf_dir"
         mkdir -p "$is_conf_dir"
-        cp -rf -- "$target_dir/conf/." "$is_conf_dir/"
+        cp -Rf -- "$target_dir/conf/." "$is_conf_dir/"
     fi
 
     if [[ $is_caddy && -d $target_dir/caddy-conf ]]; then
         mkdir -p "$is_caddy_conf"
         rm -rf -- "${is_caddy_conf:?}/"*
-        cp -rf -- "$target_dir/caddy-conf/." "$is_caddy_conf/"
+        cp -Rf -- "$target_dir/caddy-conf/." "$is_caddy_conf/"
     fi
 
     manage restart &

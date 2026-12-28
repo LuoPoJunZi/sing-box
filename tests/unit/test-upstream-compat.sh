@@ -20,14 +20,14 @@ msg() { :; }
 . src/core/runtime/doctor.sh
 
 [[ $(sing_box_minimum_supported_version) == 1.13.19 ]] || fail "minimum supported sing-box version changed unexpectedly"
-[[ $(sing_box_recommended_stable_version) == 1.14.9 ]] || fail "recommended stable sing-box version is not 1.14.9"
+[[ $(sing_box_recommended_stable_version) == 1.14.11 ]] || fail "recommended stable sing-box version is not 1.14.11"
 [[ $(sing_box_recommended_min_version) == 1.13.19 ]] || fail "legacy minimum-version helper changed unexpectedly"
 [[ $(caddy_recommended_stable_version) == 2.11.9 ]] || fail "recommended Caddy baseline is not 2.11.9"
-[[ $(cloudflared_recommended_stable_version) == 2026.12.0 ]] || fail "recommended cloudflared baseline is not 2026.12.0"
+[[ $(cloudflared_recommended_stable_version) == 2026.12.2 ]] || fail "recommended cloudflared baseline is not 2026.12.2"
 [[ $(cloudflared_minimum_safe_version) == 2026.10.4 ]] || fail "cloudflared security floor drift"
 caddy_version_has_stream_regression v2.11.6 || fail "Caddy streaming regression was not detected"
 if caddy_version_has_stream_regression 2.11.7; then fail "fixed Caddy version was marked regressed"; fi
-for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.14.11 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     sing_box_version_has_reported_reality_fallback_risk "$version" || fail "reviewed Reality risk missed $version"
 done
 if sing_box_version_has_reported_reality_fallback_risk 1.14.1 || sing_box_version_has_reported_reality_fallback_risk 1.14.5; then
@@ -53,7 +53,7 @@ fi
 for version in 2026.8.2 2026.10.1 2026.10.2 2026.10.3 2026.11.2-rc.1 unknown ''; do
     if admin_update_cloudflared_version_allowed "$version"; then fail "unsafe/unverified cloudflared accepted: $version"; fi
 done
-for version in 2026.10.4 v2026.10.7 2026.11.0 2026.11.1 v2026.11.2 2026.12.0; do
+for version in 2026.10.4 v2026.10.7 2026.11.0 2026.11.1 v2026.11.2 2026.12.0 2026.12.1 2026.12.2; do
     admin_update_cloudflared_version_allowed "$version" || fail "safe cloudflared rejected: $version"
 done
 caddy_version_has_forward_auth_risk v2.11.0 || fail "Caddy 2.11.0 forward_auth risk was not detected"
@@ -113,7 +113,7 @@ cat > "$tmp_dir/explicit-http-client.json" << 'EOF'
   }
 }
 EOF
-if compat_sing_box_issue_report "$tmp_dir/explicit-http-client.json" | grep -q '^implicit_rule_set_http_client'; then
+if grep -q '^implicit_rule_set_http_client' < <(compat_sing_box_issue_report "$tmp_dir/explicit-http-client.json"); then
     fail "explicit top-level HTTP client was reported as implicit"
 fi
 
@@ -153,6 +153,17 @@ fi
     done
     printf '%s\n' '{"inbounds":[{"tls":{"enabled":true,"client_authentication":"request"}},{"tls":{"enabled":true,"reality":{"enabled":true},"client_authentication":"no","client_certificate":[]}}]}' > "$node"
     admin_update_core_preflight v1.14.9 || fail 'compatible TLS blocked'
+    printf '%s\n' '{"services":[{"type":"ccm","tag":"c","credential_path":"secret-path"}]}' > "$node"
+    before=$(sha256sum "$node")
+    admin_update_core_preflight v1.14.9 || fail '1.14.9 blocked by 1.14.10 ccm removal'
+    if detail=$(admin_update_core_preflight v1.14.10); then fail 'removed ccm service accepted on 1.14.10'; fi
+    [[ $detail == *"custom.json"* && $detail == *"ccm/ocm"* && $detail != *secret-path* ]] || fail 'ccm preflight output incorrect'
+    [[ $(sha256sum "$node") == "$before" ]] || fail 'ccm preflight mutated config'
+    printf '%s\n' '{"services":[{"type":"ocm","tag":"o","credential_path":"secret-token"}]}' > "$node"
+    if detail=$(admin_update_core_preflight v1.14.11); then fail 'removed ocm service accepted on 1.14.11'; fi
+    [[ $detail == *"custom.json"* && $detail == *"ccm/ocm"* && $detail != *secret-token* ]] || fail 'ocm preflight output incorrect'
+    printf '%s\n' '{"services":[{"type":"resolved","tag":"r"}]}' > "$node"
+    admin_update_core_preflight v1.14.11 || fail 'supported service blocked by ccm/ocm check'
     printf '{broken' > "$node"
     if admin_update_core_preflight v1.14.9 > /dev/null; then fail 'invalid JSON passed TLS check'; fi
 )
@@ -173,12 +184,12 @@ is_core_ver=1.13.19
 if runtime_doctor_sing_box_version; then
     fail "minimum supported sing-box version was treated as recommended"
 fi
-grep -q '推荐稳定版 1.14.9' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.9"
+grep -q '推荐稳定版 1.14.11' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.11"
 
 doctor_output=""
-is_core_ver=1.14.9
+is_core_ver=1.14.11
 runtime_doctor_sing_box_version || fail "recommended sing-box stable version failed doctor"
-grep -q '推荐稳定版基线 1.14.9' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.9"
+grep -q '推荐稳定版基线 1.14.11' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.11"
 
 doctor_output=""
 is_core_ver=1.15.0-alpha.1
@@ -237,13 +248,13 @@ cloudflared() { printf '%s\n' 'cloudflared version 2026.9.3'; }
 doctor_output=""
 if runtime_doctor_cloudflared_version; then fail "old cloudflared version passed the new baseline"; fi
 grep -q '最低安全版 2026.10.4' <<< "$doctor_output" || fail "doctor did not enforce cloudflared security floor"
-for older_safe in 2026.10.4 2026.10.7 2026.11.1 2026.11.2; do
+for older_safe in 2026.10.4 2026.10.7 2026.11.1 2026.11.2 2026.12.0 2026.12.1; do
     cloudflared() { printf 'cloudflared version %s\n' "$older_safe"; }
     doctor_output=""
     if runtime_doctor_cloudflared_version; then fail "safe but older cloudflared ($older_safe) passed recommended check"; fi
-    grep -q '2026.12.0' <<< "$doctor_output" || fail "doctor did not recommend cloudflared 2026.12.0"
+    grep -q '2026.12.2' <<< "$doctor_output" || fail "doctor did not recommend cloudflared 2026.12.2"
 done
-cloudflared() { printf '%s\n' 'cloudflared version 2026.12.0'; }
+cloudflared() { printf '%s\n' 'cloudflared version 2026.12.2'; }
 doctor_output=""
 runtime_doctor_cloudflared_version || fail "current cloudflared version failed doctor"
 grep -q '不代表' <<< "$doctor_output" || fail "doctor incorrectly implies all QUIC reports are fixed"

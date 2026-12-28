@@ -15,7 +15,7 @@ shfmt() {
 }
 export -f shfmt
 export SHFMT_VERSION
-for version in 3.8.0 3.14.0 unknown; do
+for version in 3.8.0 3.14.0 3.14.1 unknown; do
     if output=$(TEST_SHFMT_VERSION=$version bash scripts/check-shfmt.sh 2>&1); then
         echo "[shfmt-version] accepted mismatched version: $version"
         exit 1

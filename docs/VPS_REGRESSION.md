@@ -21,7 +21,8 @@ date -u
 ```
 
 Kernel security is a separate check: [CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432)
-affects IPv4 TCP. Doctor only queries the running kernel/package and links vendor
+affects IPv4 TCP and [CVE-2026-143532](https://www.cve.org/CVERecord?id=CVE-2026-143532)
+affects TCP bind-cache (`SO_REUSEPORT`) local port hijacking. Doctor only queries the running kernel/package and links vendor
 guidance; it does not verify backports or Livepatch. In containers, verify the host
 kernel separately. Installed updates or an absent reboot marker do not prove the
 running kernel is patched. Disabling MPTCP alone is insufficient. Schedule any
@@ -72,7 +73,7 @@ Expected:
 
 For CFtunnel scenarios, use a disposable host and synthetic/test credentials:
 
-- Confirm unsafe cloudflared versions (below `2026.10.4`, unknown/prerelease) are rejected before node configuration replacement; recommended baseline is `2026.11.2`.
+- Confirm unsafe cloudflared versions (below `2026.10.4`, unknown/prerelease) are rejected before node configuration replacement; recommended baseline is `2026.12.2`.
 - New units must use `--token-file` and loopback metrics. Verify root ownership and `0700` directory / `0600` file modes without printing token contents. Never paste `systemctl cat`/process command lines from legacy units into reports.
 - Verify creation/start failures remove only the newly created unit/token, and node deletion/uninstall removes managed credentials.
 - Doctor should warn about legacy credentials, overrides and unverified metrics without revealing secrets or modifying/restarting services. Existing services are not auto-migrated.

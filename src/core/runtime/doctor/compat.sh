@@ -44,10 +44,10 @@ runtime_doctor_cloudflared_version() {
     recommended=$(cloudflared_recommended_stable_version)
     if version_is_less_than "$version" "$recommended"; then
         runtime_doctor_warn "cloudflared 版本: $version，低于已复核稳定基线 $recommended"
-        runtime_doctor_info "推荐版包含 supervisor 限流/错误处理及断连检测改进（基于 2026.10.x-2026.11.2 安全修复）；请在维护窗口验证后执行 sb update cloudflared，QUIC 与首次注册超时报告仍需单独验收."
+        runtime_doctor_info "推荐版包含 Go 1.27.5 / x/net v0.64.0 安全构建及边缘 TLS 1.3 最低要求（基于 2026.10.x-2026.12.0 修复）；请在维护窗口验证后执行 sb update cloudflared，#1736 与 #1815 仍需单独验收."
         return 1
     fi
-    runtime_doctor_ok "cloudflared 版本: $version，已达到稳定基线 $recommended；版本检查不代表已知 QUIC 或首次注册超时报告已修复"
+    runtime_doctor_ok "cloudflared 版本: $version，已达到稳定基线 $recommended；版本检查不代表 #1736/#1815 等已知报告已修复"
 }
 
 runtime_doctor_cloudflared_runtime() {
@@ -81,7 +81,7 @@ runtime_doctor_cloudflared_runtime() {
         fi
         if grep -Eqi 'initial tunnel connection failed|Register tunnel error.*context deadline exceeded|context deadline exceeded.*Register tunnel error' <<< "$logs"; then
             runtime_doctor_warn "cloudflared 隧道: $unit 最近日志包含首次连接注册超时退出特征 (#1815)"
-            runtime_doctor_info "上游 2026.11.2/2026.12.0 会将首次注册超时当作永久错误退出；受管服务依赖 systemd Restart=on-failure 拉起，请核查边缘网络波动与重启策略，不自动改写或重启服务."
+            runtime_doctor_info "上游 #1815（首次注册超时被当作永久错误退出）仍处于开放状态；受管服务依赖 systemd Restart=on-failure 拉起，请核查边缘网络波动与重启策略，不自动改写或重启服务."
             issue=1
         fi
     done < <(systemctl list-unit-files --type=service --no-legend --no-pager 'cftunnel-*.service' 2> /dev/null | awk '{print $1}' | sort -u)
@@ -170,6 +170,7 @@ runtime_doctor_caddy_security() {
 runtime_doctor_compat_issue_label() {
     case $1 in
         reality_client_auth) printf '%s\n' "Reality 与 TLS 客户端认证冲突（1.14.9 起拒绝，请手动核实认证需求）" ;;
+        removed_ccm_ocm_service) printf '%s\n' "已移除的 ccm/ocm 服务（1.14.10 起移除，请手动移除或迁移）" ;;
         legacy_dns_server) printf '%s\n' "旧 DNS server" ;;
         legacy_dns_special_server) printf '%s\n' "特殊旧 DNS server" ;;
         legacy_dns_server_options) printf '%s\n' "旧 DNS server 策略字段" ;;

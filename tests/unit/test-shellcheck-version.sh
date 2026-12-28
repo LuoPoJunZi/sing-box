@@ -15,7 +15,7 @@ shellcheck() {
 }
 export -f shellcheck
 export SHELLCHECK_VERSION
-for version in 0.9.0 0.10.0 unknown; do
+for version in 0.9.0 0.10.0 0.11.0 unknown; do
     if output=$(TEST_SHELLCHECK_VERSION=$version bash scripts/check-shell.sh 2>&1); then
         echo "[shellcheck-version] accepted mismatched version: $version"
         exit 1

@@ -1,5 +1,18 @@
 # Release Notes
 
+## v26.12.28
+
+### 主要变化
+
+- 推荐稳定基线更新至 sing-box `1.14.11` 与 cloudflared `2026.12.2`（Caddy 维持 `2.11.9`）；`cloudflared 2026.12.2` 已升至 Go `1.27.5` 与 `x/net v0.64.0` 并强制边缘 TLS 1.3，`sing-box 1.14.11` 已升至 Go `1.26.12`（`x/net`/`gRPC`/`go-jose` 仍低于已复核基线且 `#4610` 仍可复现，保留告警）。
+- `sb doctor` 与核心升级预检新增 `sing-box 1.14.10+` 已移除的 `ccm`/`ocm` 服务检测，发现时列出配置文件路径并停止更新，不自动修改配置；同时更新 `cloudflared` 运行时诊断说明（`#1737` 上游已关闭但保留日志检测，`#1736`/`#1815` 仍开放）。
+- `sb doctor` 新增 Linux TCP 绑定缓存本地端口劫持漏洞 `CVE-2026-143532` 只读提示与各发行版公告链接（补丁状态保持未核实，不执行变更）；客户端文档同步 Xray-core `26.12.22` 与 v2rayN `8.0.6` 预发布状态。
+
+### 开发与验证
+
+- 将本地与 CI 固定静态检查基线升级至 `ShellCheck 0.12.0` 与 `shfmt 3.15.0`，清理 `SC2336`（`cp -r` → `cp -R`）及格式差异。
+- 扩展 `test-upstream-compat.sh`、`test-doctor-scan.sh`、`test-kernel-security.sh`、`test-sing-box-release.sh`、`test-upstream-install-guards.sh` 及工具版本守卫测试，覆盖 `1.14.11` / `2026.12.2`、`ccm`/`ocm` 拒绝对照和 `CVE-2026-143532`。
+
 ## v26.12.12
 
 ### 主要变化

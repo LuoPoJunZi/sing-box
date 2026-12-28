@@ -18,7 +18,7 @@ fixture_release=6.8.0-100-generic
 backend=dpkg
 query_status=0
 fixture_package_info=$'ii \tlinux-image-6.8.0-100-generic\t6.8.0-100.100'
-uname() { case $1 in -s) printf '%s\n' "$fixture_platform" ;; -r) printf '%s\n' "$fixture_release" ;; *) fail 'unexpected uname invocation' ;; esac }
+uname() { case $1 in -s) printf '%s\n' "$fixture_platform" ;; -r) printf '%s\n' "$fixture_release" ;; *) fail 'unexpected uname invocation' ;; esac; }
 command() {
     if [[ ${1:-} == -v ]]; then
         case ${2:-} in
@@ -66,14 +66,15 @@ check_warning() {
     if output=$(runtime_doctor_kernel_security "$tmp_dir/os-release" "$tmp_dir/reboot-required"); then
         fail 'Linux patch status silently passed'
     fi
-    [[ $output == *'CVE-2026-98432'* && $output == *'补丁状态未核实'* ]] || fail 'missing unverified CVE status'
+    [[ $output == *'CVE-2026-98432'* && $output == *'CVE-2026-143532'* && $output == *'补丁状态未核实'* ]] || fail 'missing unverified CVE status'
+    [[ $output == *'SO_REUSEPORT'* ]] || fail 'missing SO_REUSEPORT context for CVE-2026-143532'
     [[ $output == *'仅禁用 MPTCP 不能完整缓解'* ]] || fail 'MPTCP-only mitigation implied'
     [[ $output != *OK:* ]] || fail 'patch status inferred from local metadata'
 }
 
 printf 'ID="ubuntu"\nNAME="$(touch %s/executed)"\n' "$tmp_dir" > "$tmp_dir/os-release"
 check_warning
-[[ $output == *'ubuntu.com/security/CVE-2026-98432'* && $output == *'linux-image-6.8.0-100-generic 6.8.0-100.100'* ]] || fail 'Ubuntu package/advisory not reported'
+[[ $output == *'ubuntu.com/security/CVE-2026-98432'* && $output == *'ubuntu.com/security/CVE-2026-143532'* && $output == *'linux-image-6.8.0-100-generic 6.8.0-100.100'* ]] || fail 'Ubuntu package/advisory not reported'
 [[ ! -e $tmp_dir/executed && $output != *'待重启'* ]] || fail 'os-release executed or reboot status invented'
 touch "$tmp_dir/reboot-required"
 check_warning
@@ -85,7 +86,7 @@ fixture_release=9.99.0-bbr
 query_status=1
 printf 'ID=debian\n' > "$tmp_dir/os-release"
 check_warning
-[[ $output == *'对应包: 未核实'* && $output == *'security-tracker.debian.org'* ]] || fail 'custom/container kernel not handled'
+[[ $output == *'对应包: 未核实'* && $output == *'security-tracker.debian.org/tracker/CVE-2026-98432'* && $output == *'security-tracker.debian.org/tracker/CVE-2026-143532'* ]] || fail 'custom/container kernel not handled'
 query_status=0
 fixture_package_info=$'rc \tlinux-image-9.99.0-bbr\t99.0'
 check_warning
@@ -96,7 +97,7 @@ fixture_release=5.14.0-700.el9.x86_64
 fixture_package_info='kernel-core 5.14.0-700.el9.x86_64'
 printf "ID='rhel'\r\n" > "$tmp_dir/os-release"
 check_warning
-[[ $output == *"$fixture_package_info"* && $output == *'RHSB-2026-016'* ]] || fail 'RPM provider/advisory not reported'
+[[ $output == *"$fixture_package_info"* && $output == *'RHSB-2026-016'* && $output == *'access.redhat.com/security/cve/CVE-2026-143532'* ]] || fail 'RPM provider/advisory not reported'
 query_status=1
 check_warning
 [[ $output == *'对应包: 未核实'* ]] || fail 'failed rpm query trusted'
@@ -104,7 +105,7 @@ check_warning
 backend=none
 rm -- "$tmp_dir/os-release"
 check_warning
-[[ $output == *'发行版: unknown'* && $output == *'cve.org/CVERecord'* ]] || fail 'unknown distribution not handled'
+[[ $output == *'发行版: unknown'* && $output == *'cve.org/CVERecord?id=CVE-2026-98432'* && $output == *'cve.org/CVERecord?id=CVE-2026-143532'* ]] || fail 'unknown distribution not handled'
 backend=dpkg
 queries_before=$(< "$tmp_dir/queries")
 fixture_release='-unsafe*'

@@ -43,11 +43,11 @@ Admin layering rule:
 
 ## Quality Checks
 
-Use ShellCheck **0.11.0** and shfmt **3.14.1** locally. `scripts/tool-versions.sh`
+Use ShellCheck **0.12.0** and shfmt **3.15.0** locally. `scripts/tool-versions.sh`
 is the shared tool-version baseline; `scripts/check-shell.sh` and
 `scripts/check-shfmt.sh` refuse other versions before scanning files. CI downloads the exact official Linux archive
 and verifies its SHA-256 instead of using the runner's distribution package.
-Install the matching binary from the [official ShellCheck release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
+Install the matching binary from the [official ShellCheck release](https://github.com/koalaman/shellcheck/releases/tag/v0.12.0)
 and put it on `PATH`; no global ShellCheck rules are disabled to work around version drift.
 
 Start with `bash scripts/lint.sh` for all offline checks. `bash scripts/test.sh` runs only offline tests.
@@ -90,7 +90,7 @@ is reported as `XFAIL ... NOT FIXED`, not a passing security fix. Set
 change, timeout tweak or passing Caddy test should be presented as a Reality fix.
 The normal offline suite skips both network-backed integration entry points.
 
-The stable compatibility baseline is sing-box 1.14.4; it is not a security claim.
+The stable compatibility baseline is sing-box 1.14.11; it is not a security claim.
 `sb doctor` reads Caddy `build-info` and core `version`. It never invokes Go:
 even `go version -m` may initialize telemetry/cache state. Complete missing
 metadata manually with a binary copy on an isolated development machine;
