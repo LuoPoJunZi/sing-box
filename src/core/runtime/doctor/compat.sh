@@ -84,6 +84,11 @@ runtime_doctor_cloudflared_runtime() {
             runtime_doctor_info "上游 #1815（首次注册超时被当作永久错误退出）仍处于开放状态；受管服务依赖 systemd Restart=on-failure 拉起，请核查边缘网络波动与重启策略，不自动改写或重启服务."
             issue=1
         fi
+        if grep -Eqi 'Incoming request ended abruptly: context canceled|Request failed.*context canceled' <<< "$logs"; then
+            runtime_doctor_warn "cloudflared 隧道: $unit 最近日志包含 HTTP/QUIC 请求中途取消特征 (#1852/#1861)"
+            runtime_doctor_info "请核查 HTTP、WebSocket、POST 和大响应是否完整。#1854 的数据错位报告不能仅凭日志排除；维护窗口可显式使用 --protocol http2 做对照，不自动修改现有隧道."
+            issue=1
+        fi
     done < <(systemctl list-unit-files --type=service --no-legend --no-pager 'cftunnel-*.service' 2> /dev/null | awk '{print $1}' | sort -u)
 
     if [[ $unit_count -gt 0 && $issue -eq 0 ]]; then

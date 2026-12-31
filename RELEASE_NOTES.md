@@ -1,5 +1,18 @@
 # Release Notes
 
+## v26.12.31
+
+### 主要变化
+
+- 推荐稳定核心更新至 sing-box `1.14.12`，修复域名规则末尾点号匹配问题，避免使用 `example.com.` 绕过部分域名、拒绝和规则集匹配。
+- `sb doctor` 增加 cloudflared HTTP、WebSocket、POST 和大响应异常的只读日志诊断，覆盖上游 #1852、#1854、#1861，并提示在维护窗口使用 `--protocol http2` 做对照。
+- 客户端文档同步 Xray-core `26.12.31` 与 v2rayN `8.0.7` 预发布状态。
+
+### 开发与验证
+
+- 真实 sing-box 核心新增末尾点号路由规则回归测试，保留 Reality #4610 的严格 XFAIL。
+- 更新兼容性、doctor、菜单和分享链接测试，发布前运行完整本地及 Linux CI 检查。
+
 ## v26.12.28
 
 ### 主要变化

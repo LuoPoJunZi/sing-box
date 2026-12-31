@@ -160,6 +160,13 @@ if version_is_at_least "$compat_version" 1.14.10; then
     echo '[sing-box-release] CCM/OCM removal verified against real core'
 fi
 
+# 1.14.12 strips a trailing dot before route-domain matching. This prevents
+# domain/reject rules from being bypassed with an absolute DNS name.
+if version_is_at_least "$compat_version" 1.14.12; then
+    node tests/fixtures/route-trailing-dot.mjs "$core_binary" || fail "trailing-dot route matching regression"
+    echo '[sing-box-release] trailing-dot route matching verified against real core'
+fi
+
 # Validate the complete staged config set using the real core (no services).
 . src/core/node/transaction.sh
 (

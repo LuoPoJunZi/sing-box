@@ -20,14 +20,14 @@ msg() { :; }
 . src/core/runtime/doctor.sh
 
 [[ $(sing_box_minimum_supported_version) == 1.13.19 ]] || fail "minimum supported sing-box version changed unexpectedly"
-[[ $(sing_box_recommended_stable_version) == 1.14.11 ]] || fail "recommended stable sing-box version is not 1.14.11"
+[[ $(sing_box_recommended_stable_version) == 1.14.12 ]] || fail "recommended stable sing-box version is not 1.14.12"
 [[ $(sing_box_recommended_min_version) == 1.13.19 ]] || fail "legacy minimum-version helper changed unexpectedly"
 [[ $(caddy_recommended_stable_version) == 2.11.9 ]] || fail "recommended Caddy baseline is not 2.11.9"
 [[ $(cloudflared_recommended_stable_version) == 2026.12.2 ]] || fail "recommended cloudflared baseline is not 2026.12.2"
 [[ $(cloudflared_minimum_safe_version) == 2026.10.4 ]] || fail "cloudflared security floor drift"
 caddy_version_has_stream_regression v2.11.6 || fail "Caddy streaming regression was not detected"
 if caddy_version_has_stream_regression 2.11.7; then fail "fixed Caddy version was marked regressed"; fi
-for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.14.11 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
+for version in v1.14.2 1.14.3 1.14.4 1.14.6 1.14.7 1.14.9 1.14.11 1.14.12 1.15.0-alpha.10 1.15.0-alpha.12 1.15.0-alpha.13; do
     sing_box_version_has_reported_reality_fallback_risk "$version" || fail "reviewed Reality risk missed $version"
 done
 if sing_box_version_has_reported_reality_fallback_risk 1.14.1 || sing_box_version_has_reported_reality_fallback_risk 1.14.5; then
@@ -184,12 +184,12 @@ is_core_ver=1.13.19
 if runtime_doctor_sing_box_version; then
     fail "minimum supported sing-box version was treated as recommended"
 fi
-grep -q '推荐稳定版 1.14.11' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.11"
+grep -q '推荐稳定版 1.14.12' <<< "$doctor_output" || fail "doctor did not recommend sing-box 1.14.12"
 
 doctor_output=""
-is_core_ver=1.14.11
+is_core_ver=1.14.12
 runtime_doctor_sing_box_version || fail "recommended sing-box stable version failed doctor"
-grep -q '推荐稳定版基线 1.14.11' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.11"
+grep -q '推荐稳定版基线 1.14.12' <<< "$doctor_output" || fail "doctor did not accept sing-box 1.14.12"
 
 doctor_output=""
 is_core_ver=1.15.0-alpha.1
@@ -289,6 +289,23 @@ if runtime_doctor_cloudflared_runtime; then
     fail "cloudflared initial registration timeout (#1815) passed doctor"
 fi
 grep -q '#1815' <<< "$doctor_output" || fail "doctor did not report cloudflared initial registration timeout (#1815)"
+
+systemctl() {
+    case $1 in
+        list-unit-files) printf '%s\n' 'cftunnel-443.service enabled' ;;
+        show) printf '%s\n' '0' ;;
+    esac
+}
+journalctl() {
+    printf '%s\n' 'ERR error="Incoming request ended abruptly: context canceled"'
+    printf '%s\n' 'ERR Request failed error="context canceled" type=http'
+}
+doctor_output=""
+if runtime_doctor_cloudflared_runtime; then
+    fail "cloudflared request cancellation passed doctor"
+fi
+grep -q '#1852/#1861' <<< "$doctor_output" || fail "doctor did not report cloudflared request cancellation (#1852/#1861)"
+grep -q -- '--protocol http2' <<< "$doctor_output" || fail "doctor did not report HTTP/2 comparison guidance"
 
 systemctl() {
     case $1 in
